@@ -1,4 +1,5 @@
 import { takeLatest, put, all, call } from "redux-saga/effects";
+import type { PayloadAction } from "@reduxjs/toolkit";
 import { createAction } from "@reduxjs/toolkit";
 import { CourseActionTypes } from "./course.types";
 import { constantsUrls } from "../../helpers/constants";
@@ -14,56 +15,66 @@ import {
     fetchPlayerCourseSuccess,
     sendAnswerFailure,
     sendAnswerSuccess,
+    fetchCourseStatsStart,
 } from "./course.actions";
 import type { ICourse, IPlayerCourse, ICourseStats, ISendAnswerPayload, ICourseListItem } from "../../types/course";
 
 const fetchCoursesListStart = createAction(CourseActionTypes.FETCH_COURSES_LIST_START);
-const fetchCourseStart = createAction<string>(CourseActionTypes.FETCH_COURSE_START);
-const fetchCourseStatsStart = createAction(CourseActionTypes.FETCH_COURSE_STATS_START);
-const fetchPlayerCourseStart = createAction<string>(CourseActionTypes.FETCH_PLAYER_COURSE_START);
-const sendAnswerStart = createAction<ISendAnswerPayload>(CourseActionTypes.SEND_ANSWER_START);
+const fetchCourseStartAction = createAction<string>(CourseActionTypes.FETCH_COURSE_START);
+const fetchCourseStatsStartAction = createAction(CourseActionTypes.FETCH_COURSE_STATS_START);
+const fetchPlayerCourseStartAction = createAction<string>(CourseActionTypes.FETCH_PLAYER_COURSE_START);
+const sendAnswerStartAction = createAction<ISendAnswerPayload>(CourseActionTypes.SEND_ANSWER_START);
 
-function* fetchCoursesList() {
+const extractErrorMessage = (error: unknown): string => {
+    if (error instanceof Error) {
+        return error.message;
+    }
+    if (typeof error === "string") {
+        return error;
+    }
+    if (error && typeof error === "object" && "message" in error) {
+        return String((error as { message: unknown }).message);
+    }
+    return "Unknown error";
+};
+
+export function* fetchCoursesList() {
     try {
         const coursesList: ICourseListItem[] = yield call(Api.getData, constantsUrls.Course.getAll);
         yield put(fetchCoursesListSuccess(coursesList));
     } catch (error) {
-        // @ts-ignore
-        yield put(fetchCoursesListFailure(error?.message || error?.name));
+        yield put(fetchCoursesListFailure(extractErrorMessage(error)));
     }
 }
 
-function* fetchCourse({ payload }: { payload: string }) {
+export function* fetchCourse({ payload }: PayloadAction<string>) {
     try {
         const course: ICourse = yield call(Api.getData, constantsUrls.Course.get(payload));
         yield put(fetchCourseSuccess(course));
     } catch (error) {
-        // @ts-ignore
-        yield put(fetchCourseFailure(error?.message || error?.name));
+        yield put(fetchCourseFailure(extractErrorMessage(error)));
     }
 }
 
-function* fetchCourseStats() {
+export function* fetchCourseStats() {
     try {
         const stats: ICourseStats[] = yield call(Api.getData, constantsUrls.Course.getPlayerStats);
         yield put(fetchCourseStatsSuccess(stats));
     } catch (error) {
-        // @ts-ignore
-        yield put(fetchCourseStatsFailure(error?.message || error?.name));
+        yield put(fetchCourseStatsFailure(extractErrorMessage(error)));
     }
 }
 
-function* fetchPlayerCourse({ payload }: { payload: string }) {
+export function* fetchPlayerCourse({ payload }: PayloadAction<string>) {
     try {
         const playerCourse: IPlayerCourse = yield call(Api.getData, constantsUrls.Course.getPlayerCourse(payload));
         yield put(fetchPlayerCourseSuccess(playerCourse));
     } catch (error) {
-        // @ts-ignore
-        yield put(fetchPlayerCourseFailure(error?.message || error?.name));
+        yield put(fetchPlayerCourseFailure(extractErrorMessage(error)));
     }
 }
 
-function* sendAnswer({ payload }: { payload: ISendAnswerPayload }) {
+export function* sendAnswer({ payload }: PayloadAction<ISendAnswerPayload>) {
     try {
         const { courseId, ...body } = payload;
         const result: IPlayerCourse = yield call(
@@ -73,30 +84,32 @@ function* sendAnswer({ payload }: { payload: ISendAnswerPayload }) {
             "POST"
         );
         yield put(sendAnswerSuccess(result));
+        if (result?.isFinished) {
+            yield put(fetchCourseStatsStart());
+        }
     } catch (error) {
-        // @ts-ignore
-        yield put(sendAnswerFailure(error?.message || error?.name));
+        yield put(sendAnswerFailure(extractErrorMessage(error)));
     }
 }
 
-function* onFetchCoursesListStart(): Generator {
-    yield takeLatest(fetchCoursesListStart, fetchCoursesList);
+export function* onFetchCoursesListStart(): Generator {
+    yield takeLatest(fetchCoursesListStart.type, fetchCoursesList);
 }
 
-function* onFetchCourseStart(): Generator {
-    yield (takeLatest as any)(fetchCourseStart, fetchCourse);
+export function* onFetchCourseStart(): Generator {
+    yield takeLatest(fetchCourseStartAction.type, fetchCourse);
 }
 
-function* onFetchCourseStatsStart(): Generator {
-    yield takeLatest(fetchCourseStatsStart, fetchCourseStats);
+export function* onFetchCourseStatsStart(): Generator {
+    yield takeLatest(fetchCourseStatsStartAction.type, fetchCourseStats);
 }
 
-function* onFetchPlayerCourseStart(): Generator {
-    yield (takeLatest as any)(fetchPlayerCourseStart, fetchPlayerCourse);
+export function* onFetchPlayerCourseStart(): Generator {
+    yield takeLatest(fetchPlayerCourseStartAction.type, fetchPlayerCourse);
 }
 
-function* onSendAnswerStart(): Generator {
-    yield (takeLatest as any)(sendAnswerStart, sendAnswer);
+export function* onSendAnswerStart(): Generator {
+    yield takeLatest(sendAnswerStartAction.type, sendAnswer);
 }
 
 export function* courseSagas() {

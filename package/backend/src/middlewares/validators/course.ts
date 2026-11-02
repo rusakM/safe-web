@@ -6,8 +6,8 @@ import * as errorAdapter from '../../core/errorAdapter';
 export const validateSendAnswer = (req: Request, res: Response, next: NextFunction) => {
     const schema = Joi.object().keys({
         moduleId: Joi.number().min(0).required(),
-        playerCourseService: Joi.string().optional(),
-        questionId: Joi.number().min(0),
+        playerCourseId: Joi.string().optional(),
+        questionId: Joi.number().min(0).required(),
         response: Joi.string().allow(null, '').optional(),
     });
 

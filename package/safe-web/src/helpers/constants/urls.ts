@@ -7,6 +7,7 @@ export const Footer = {
 };
 
 export const Course = {
+    cdnAssets: (courseNumber: number | string, filename: string) => `/cdn/assets/courses/${courseNumber}/${filename}`,
     get: (courseId: string) => `/api/course/${courseId}`,
     getAll: "/api/course/list",
     getPlayerCourse: (courseId: string) => `/api/course/${courseId}/stats`,

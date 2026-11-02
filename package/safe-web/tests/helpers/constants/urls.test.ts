@@ -16,6 +16,8 @@ describe('Constants URLs', () => {
         expect(Course.get('c123')).toBe('/api/course/c123');
         expect(Course.getPlayerCourse('c123')).toBe('/api/course/c123/stats');
         expect(Course.sendAnswer('c123')).toBe('/api/course/c123/answer');
+        expect(Course.cdnAssets(2, 'image.jpg')).toBe('/cdn/assets/courses/2/image.jpg');
+        expect(Course.cdnAssets('3', 'video.mp4')).toBe('/cdn/assets/courses/3/video.mp4');
     });
 
     it('LandingPage and Main URLs should match route conventions', () => {

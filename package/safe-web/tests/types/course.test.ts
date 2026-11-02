@@ -12,6 +12,9 @@ import type {
     IPlayerCourse,
     ICourseStats,
     ISendAnswerPayload,
+    IIndexedQuestion,
+    IQuestionScreenGroup,
+    IQuestionGroupComponentProps,
 } from '../../src/types/course';
 
 describe('course types contracts', () => {
@@ -19,9 +22,11 @@ describe('course types contracts', () => {
         const media: IQuestionMedia = {
             name: 'Image 1',
             url: 'https://example.com/img.png',
+            data: 'base64str',
             type: constantsCourse.QUESTION_MEDIA_TYPES_ENUM.PHOTO,
         };
         expect(media.type).toBe('PHOTO');
+        expect(media.data).toBe('base64str');
 
         const question: IQuestion = {
             questionNumber: 1,
@@ -34,6 +39,7 @@ describe('course types contracts', () => {
             type: constantsCourse.TYPES_ENUM.SINGLE_CHOOSE,
         };
         expect(question.questionNumber).toBe(1);
+        expect(question.correctAnswerIndex).toBe(0);
 
         const mod: IModule = {
             moduleNumber: 1,
@@ -104,5 +110,25 @@ describe('course types contracts', () => {
             playerCourseId: 'pc1',
         };
         expect(payload.courseId).toBe('c1');
+
+        const indexedQuestion: IIndexedQuestion = {
+            ...question,
+            questionIndex: 0,
+        };
+        expect(indexedQuestion.questionIndex).toBe(0);
+
+        const questionGroup: IQuestionScreenGroup = {
+            type: constantsCourse.TYPES_ENUM.SINGLE_CHOOSE,
+            items: [indexedQuestion],
+        };
+        expect(questionGroup.items).toHaveLength(1);
+
+        const groupProps: IQuestionGroupComponentProps = {
+            group: questionGroup,
+            showAnswer: false,
+            playerScores: [qScore],
+            onSelectAnswer: () => {},
+        };
+        expect(groupProps.group.type).toBe('SINGLE_CHOOSE');
     });
 });

@@ -1,49 +1,83 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslate } from "@tolgee/react";
 import type { IQuestionComponentProps } from "../questions.types";
+import type { IIndexedQuestion } from "../../../types/course";
 import GameButton from "../../../components/game-button/game-button";
 import styles from "../questions.module.scss";
 
 const SingleChoose: React.FC<IQuestionComponentProps> = ({
+    group,
     question,
-    showAnswer,
+    showAnswer = false,
     playerResponse,
+    playerScores,
     onSelectAnswer,
 }) => {
     const { t } = useTranslate();
-    const [localResponse, setLocalResponse] = React.useState<string>("");
     const scaleNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const [localResponses, setLocalResponses] = useState<Record<number, string>>({});
 
-    const currentResponse = playerResponse || localResponse;
+    const items: IIndexedQuestion[] =
+        group?.items || (question ? [{ ...question, questionIndex: question.questionNumber ?? 0 }] : []);
 
-    const handleNumClick = (num: number) => {
-        const val = num.toString();
-        setLocalResponse(val);
+    const handleNumClick = (questionIndex: number, _num: number, answerValue: string) => {
+        setLocalResponses((prev) => ({
+            ...prev,
+            [questionIndex]: answerValue,
+        }));
+
         if (onSelectAnswer) {
-            onSelectAnswer(val);
+            if (group) {
+                onSelectAnswer(questionIndex, answerValue);
+            } else {
+                (onSelectAnswer as (res: string) => void)(answerValue);
+            }
         }
     };
 
     return (
-        <div className={styles.questionContainer}>
-            <p className={styles.questionTitle}>{t(question.question || "")}</p>
-            <div className={styles.scaleGrid}>
-                {scaleNumbers.map((num) => {
-                    const isSelected = currentResponse === num.toString();
-                    const isCorrect = showAnswer && isSelected;
-                    return (
-                        <GameButton
-                            key={`scale-${num}`}
-                            size="scale"
-                            color={isCorrect ? "correct" : isSelected ? "violet" : "glass"}
-                            selected={isSelected}
-                            onClick={() => handleNumClick(num)}
-                        >
-                            {num}
-                        </GameButton>
-                    );
-                })}
-            </div>
+        <div className={styles.groupWrapper}>
+            {items.map((item, idx) => {
+                const qIdx = item.questionIndex ?? idx;
+                const existingScore = playerScores?.find((qs) => qs.question === qIdx);
+                const currentResponse =
+                    localResponses[qIdx] ?? existingScore?.response ?? playerResponse ?? "";
+
+                return (
+                    <article key={`single-choose-${qIdx}`} className={styles.questionBlock}>
+                        {item.question && (
+                            <h2 className={styles.questionTitle}>{t(item.question)}</h2>
+                        )}
+                        <div className={styles.scaleGrid}>
+                            {scaleNumbers.map((num) => {
+                                const answerVal = item.answers?.[num - 1] ?? String(num);
+                                const isSelected =
+                                    currentResponse === answerVal ||
+                                    currentResponse === String(num) ||
+                                    (Number(currentResponse) >= 1 &&
+                                        item.answers?.[Number(currentResponse) - 1] === answerVal);
+                                const isCorrect =
+                                    showAnswer &&
+                                    (item.correctAnswer === answerVal ||
+                                        item.correctAnswerIndex === num - 1 ||
+                                        item.correctAnswer === String(num));
+
+                                return (
+                                    <GameButton
+                                        key={`scale-${qIdx}-${num}`}
+                                        size="scale"
+                                        color={isCorrect ? "correct" : isSelected ? "violet" : "glass"}
+                                        selected={isSelected}
+                                        onClick={() => handleNumClick(qIdx, num, answerVal)}
+                                    >
+                                        {num}
+                                    </GameButton>
+                                );
+                            })}
+                        </div>
+                    </article>
+                );
+            })}
         </div>
     );
 };

@@ -1,5 +1,7 @@
 import { constantsCourse } from "../helpers/constants";
+
 export interface IQuestionMedia {
+    data?: string;
     name?: string;
     url?: string;
     type?: constantsCourse.QUESTION_MEDIA_TYPES_ENUM;
@@ -8,7 +10,7 @@ export interface IQuestionMedia {
 export interface IQuestion {
     answers?: string[];
     correctAnswer?: string;
-    correctAnswerIndex?: number;
+    correctAnswerIndex?: number | null;
     description?: string;
     maxPoints?: number;
     media?: IQuestionMedia[];
@@ -37,6 +39,7 @@ export interface ICourse {
     _id?: string;
     bibliography?: IBibliography[];
     courseNumber?: number;
+    moduleNumber?: number;
     modules?: IModule[];
     name?: string;
     nameTranslation?: string;
@@ -81,4 +84,20 @@ export interface ISendAnswerPayload {
     questionId?: number;
     response?: string;
     playerCourseId?: string;
+}
+
+export interface IIndexedQuestion extends IQuestion {
+    questionIndex: number;
+}
+
+export interface IQuestionScreenGroup {
+    type: constantsCourse.TYPES_ENUM;
+    items: IIndexedQuestion[];
+}
+
+export interface IQuestionGroupComponentProps {
+    group: IQuestionScreenGroup;
+    showAnswer: boolean;
+    playerScores?: IQuestionScore[];
+    onSelectAnswer?: (questionIndex: number, response: string) => void;
 }

@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { Request, Response, Router } from 'express';
 import setupCourse from '../../src/controllers/course.controller';
 import { appRoute } from '../../src/shared/route';
 import { courseService, playerCourseService } from '../../src/services';
+import * as ErrorsAdapter from '../../src/core/errorAdapter';
+import { IDBCourse } from '../../src/models/Course';
+import { IDBPlayerCourse, IPlayerCourse } from '../../src/models/PlayerCourse';
 
 vi.mock('../../src/services', () => ({
     courseService: {
@@ -34,29 +38,31 @@ vi.mock('../../src/services', () => ({
 }));
 
 describe('Course Controller', () => {
-    let routes: Record<string, Function[]>;
-    let mockRouter: any;
+    type RouteHandler = (req: Request, res: Response) => Promise<unknown> | unknown;
+    let routes: Record<string, RouteHandler[]>;
+    let mockRouter: Router;
 
     beforeEach(() => {
         vi.clearAllMocks();
         routes = {};
         mockRouter = {
-            get: vi.fn((path: string, ...handlers: Function[]) => {
+            get: vi.fn((path: string, ...handlers: RouteHandler[]) => {
                 routes[`GET ${path}`] = handlers;
             }),
-            post: vi.fn((path: string, ...handlers: Function[]) => {
+            post: vi.fn((path: string, ...handlers: RouteHandler[]) => {
                 routes[`POST ${path}`] = handlers;
             }),
-        };
+        } as unknown as Router;
         setupCourse(mockRouter);
     });
 
     const createRes = () => {
-        const res: any = {};
-        res.status = vi.fn().mockReturnValue(res);
-        res.json = vi.fn().mockReturnValue(res);
-        res.send = vi.fn().mockReturnValue(res);
-        return res;
+        const res = {
+            status: vi.fn().mockReturnThis(),
+            json: vi.fn().mockReturnThis(),
+            send: vi.fn().mockReturnThis(),
+        };
+        return res as unknown as Response & typeof res;
     };
 
     it('should register all course routes', () => {
@@ -72,11 +78,11 @@ describe('Course Controller', () => {
         it('should return mapped course list', async () => {
             const handler = routes[`GET ${appRoute.getMap().course.getAll}`].slice(-1)[0];
             vi.mocked(courseService.DB.Get.all).mockResolvedValueOnce([
-                { _id: 'c1', courseNumber: 1, name: 'Module 1' } as any,
-                { _id: 'c2', courseNumber: 2, name: 'Module 2' } as any,
+                { _id: 'c1', courseNumber: 1, name: 'Module 1' } as unknown as IDBCourse,
+                { _id: 'c2', courseNumber: 2, name: 'Module 2' } as unknown as IDBCourse,
             ]);
 
-            const req: any = {};
+            const req = {} as Request;
             const res = createRes();
 
             await handler(req, res);
@@ -90,9 +96,9 @@ describe('Course Controller', () => {
 
         it('should return empty array if no courses found', async () => {
             const handler = routes[`GET ${appRoute.getMap().course.getAll}`].slice(-1)[0];
-            vi.mocked(courseService.DB.Get.all).mockResolvedValueOnce(null as any);
+            vi.mocked(courseService.DB.Get.all).mockResolvedValueOnce(null);
 
-            const req: any = {};
+            const req = {} as Request;
             const res = createRes();
 
             await handler(req, res);
@@ -107,7 +113,7 @@ describe('Course Controller', () => {
             const handler = routes[`GET ${appRoute.getMap().course.get}`].slice(-1)[0];
             vi.mocked(courseService.DB.Find.byId).mockResolvedValueOnce(null);
 
-            const req: any = { params: { courseId: 'non-existent' } };
+            const req = { params: { courseId: 'non-existent' } } as unknown as Request;
             const res = createRes();
 
             await handler(req, res);
@@ -121,10 +127,10 @@ describe('Course Controller', () => {
 
         it('should return course when found', async () => {
             const handler = routes[`GET ${appRoute.getMap().course.get}`].slice(-1)[0];
-            const courseData = { _id: 'c1', courseNumber: 1, name: 'Safe Browsing' };
-            vi.mocked(courseService.DB.Find.byId).mockResolvedValueOnce(courseData as any);
+            const courseData = { _id: 'c1', courseNumber: 1, name: 'Safe Browsing' } as unknown as IDBCourse;
+            vi.mocked(courseService.DB.Find.byId).mockResolvedValueOnce(courseData);
 
-            const req: any = { params: { courseId: 'c1' } };
+            const req = { params: { courseId: 'c1' } } as unknown as Request;
             const res = createRes();
 
             await handler(req, res);
@@ -138,11 +144,11 @@ describe('Course Controller', () => {
         it('should return player course stats', async () => {
             const handler = routes[`GET ${appRoute.getMap().course.getPlayerStats}`].slice(-1)[0];
             vi.mocked(playerCourseService.DB.Find.byIndex).mockResolvedValueOnce([
-                { courseId: 'c1', isFinished: true, score: 10 } as any,
-                { courseId: 'c2', isFinished: false, score: 5 } as any,
+                { courseId: 'c1', isFinished: true, score: 10 } as unknown as IDBPlayerCourse,
+                { courseId: 'c2', isFinished: false, score: 5 } as unknown as IDBPlayerCourse,
             ]);
 
-            const req: any = { params: { userId: 'u123' } };
+            const req = { params: { userId: 'u123' } } as unknown as Request;
             const res = createRes();
 
             await handler(req, res);
@@ -159,7 +165,7 @@ describe('Course Controller', () => {
     describe('getPlayerCourse', () => {
         it('should return 404 if courseId is missing', async () => {
             const handler = routes[`GET ${appRoute.getMap().course.getPlayerCourse}`].slice(-1)[0];
-            const req: any = { params: {} };
+            const req = { params: {} } as unknown as Request;
             const res = createRes();
 
             await handler(req, res);
@@ -169,10 +175,10 @@ describe('Course Controller', () => {
 
         it('should return existing playerCourse if found', async () => {
             const handler = routes[`GET ${appRoute.getMap().course.getPlayerCourse}`].slice(-1)[0];
-            const existing = { _id: 'pc1', courseId: 'c1', playerId: 'u1' };
-            vi.mocked(playerCourseService.DB.Find.byMultipleKeys).mockResolvedValueOnce([existing as any]);
+            const existing = { _id: 'pc1', courseId: 'c1', playerId: 'u1' } as unknown as IDBPlayerCourse;
+            vi.mocked(playerCourseService.DB.Find.byMultipleKeys).mockResolvedValueOnce([existing]);
 
-            const req: any = { params: { courseId: 'c1', userId: 'u1' } };
+            const req = { params: { courseId: 'c1', userId: 'u1' } } as unknown as Request;
             const res = createRes();
 
             await handler(req, res);
@@ -184,11 +190,11 @@ describe('Course Controller', () => {
 
         it('should create and return playerCourse if not found', async () => {
             const handler = routes[`GET ${appRoute.getMap().course.getPlayerCourse}`].slice(-1)[0];
-            const created = { _id: 'pc2', courseId: 'c1', playerId: 'u1' };
+            const created = { _id: 'pc2', courseId: 'c1', playerId: 'u1' } as unknown as IPlayerCourse;
             vi.mocked(playerCourseService.DB.Find.byMultipleKeys).mockResolvedValueOnce([]);
-            vi.mocked(playerCourseService.Helpers.createPlayerCourse).mockResolvedValueOnce(created as any);
+            vi.mocked(playerCourseService.Helpers.createPlayerCourse).mockResolvedValueOnce(created);
 
-            const req: any = { params: { courseId: 'c1', userId: 'u1' } };
+            const req = { params: { courseId: 'c1', userId: 'u1' } } as unknown as Request;
             const res = createRes();
 
             await handler(req, res);
@@ -202,7 +208,7 @@ describe('Course Controller', () => {
     describe('sendAnswer', () => {
         it('should return 404 if courseId is missing', async () => {
             const handler = routes[`POST ${appRoute.getMap().course.sendAnswer}`].slice(-1)[0];
-            const req: any = { params: {}, body: {} };
+            const req = { params: {}, body: {} } as unknown as Request;
             const res = createRes();
 
             await handler(req, res);
@@ -212,13 +218,13 @@ describe('Course Controller', () => {
 
         it('should call processAnswer and return result', async () => {
             const handler = routes[`POST ${appRoute.getMap().course.sendAnswer}`].slice(-1)[0];
-            const answerResult = { score: 10, isFinished: false };
-            vi.mocked(playerCourseService.Helpers.processAnswer).mockResolvedValueOnce(answerResult as any);
+            const answerResult = { score: 10, isFinished: false } as unknown as IPlayerCourse;
+            vi.mocked(playerCourseService.Helpers.processAnswer).mockResolvedValueOnce(answerResult);
 
-            const req: any = {
+            const req = {
                 params: { courseId: 'c1', userId: 'u1', requestTime: '2026-01-01T00:00:00Z' },
                 body: { moduleId: 0, playerCourseId: 'pc1', questionId: 1, response: 'ans' },
-            };
+            } as unknown as Request;
             const res = createRes();
 
             await handler(req, res);
@@ -234,6 +240,29 @@ describe('Course Controller', () => {
             });
             expect(res.status).toHaveBeenCalledWith(200);
             expect(res.json).toHaveBeenCalledWith(answerResult);
+        });
+
+        it('should return 404 with PLAYER_COURSE_NOT_FOUND on IDOR rejection', async () => {
+            const handler = routes[`POST ${appRoute.getMap().course.sendAnswer}`].slice(-1)[0];
+            vi.mocked(playerCourseService.Helpers.processAnswer).mockRejectedValueOnce(
+                ErrorsAdapter.Course.createError(ErrorsAdapter.Course.ErrorsEnum.PLAYER_COURSE_NOT_FOUND)
+            );
+
+            const req = {
+                params: { courseId: 'c1', userId: 'attacker', requestTime: '2026-01-01T00:00:00Z' },
+                body: { moduleId: 0, playerCourseId: 'pc-victim', questionId: 1, response: 'ans' },
+            } as unknown as Request;
+            const res = createRes();
+
+            await handler(req, res);
+
+            expect(res.status).toHaveBeenCalledWith(404);
+            expect(res.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    name: 'PLAYER_COURSE_NOT_FOUND',
+                    success: false,
+                })
+            );
         });
     });
 });

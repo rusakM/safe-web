@@ -1,36 +1,111 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslate } from "@tolgee/react";
 import type { IQuestionComponentProps } from "../questions.types";
+import type { IIndexedQuestion } from "../../../types/course";
 import GameButton from "../../../components/game-button/game-button";
+import { resolveCourseMediaUrl } from "../../../helpers/course-media";
 import styles from "../questions.module.scss";
 
 const TrueFalse: React.FC<IQuestionComponentProps> = ({
+    group,
     question,
-    showAnswer,
+    showAnswer = false,
     playerResponse,
+    playerScores,
+    onSelectAnswer,
 }) => {
     const { t } = useTranslate();
-    const answers = question.answers?.length ? question.answers : ["True", "False"];
+    const [localResponses, setLocalResponses] = useState<Record<number, string>>({});
+
+    const items: IIndexedQuestion[] =
+        group?.items || (question ? [{ ...question, questionIndex: question.questionNumber ?? 0 }] : []);
+
+    const handleSelectOption = (questionIndex: number, ans: string) => {
+        setLocalResponses((prev) => ({
+            ...prev,
+            [questionIndex]: ans,
+        }));
+
+        if (onSelectAnswer) {
+            if (group) {
+                onSelectAnswer(questionIndex, ans);
+            } else {
+                (onSelectAnswer as (res: string) => void)(ans);
+            }
+        }
+    };
 
     return (
-        <div className={styles.questionContainer}>
-            <p className={styles.questionTitle}>{t(question.question || "")}</p>
-            <div className={styles.optionsGrid}>
-                {answers.map((ans, idx) => {
-                    const isSelected = playerResponse === ans;
-                    const isCorrect = showAnswer && question.correctAnswer === ans;
-                    return (
-                        <GameButton
-                            key={`tf-${idx}`}
-                            size="standard"
-                            color={isCorrect ? "correct" : isSelected ? "violet" : "glass"}
-                            selected={isSelected}
-                        >
-                            {t(ans)}
-                        </GameButton>
-                    );
-                })}
-            </div>
+        <div className={styles.groupWrapper}>
+            {items.map((item, idx) => {
+                const qIdx = item.questionIndex ?? idx;
+                const rawAnswers = item.answers?.length ? item.answers : ["True", "False"];
+                const existingScore = playerScores?.find((qs) => qs.question === qIdx);
+                const currentResponse =
+                    localResponses[qIdx] ?? existingScore?.response ?? playerResponse ?? "";
+
+                const photoMedia = item.media?.find(
+                    (m) =>
+                        m.type === "PHOTO" ||
+                        m.type?.toString() === "PHOTO" ||
+                        Boolean(m.url)
+                );
+
+                return (
+                    <div key={`true-false-${qIdx}`} className={styles.binaryRow}>
+                        <div className={styles.binaryTextContainer}>
+                            {photoMedia && (
+                                <img
+                                    src={resolveCourseMediaUrl(photoMedia)}
+                                    alt={photoMedia.name || `Question illustration ${qIdx + 1}`}
+                                    className={styles.binaryImage}
+                                />
+                            )}
+                            {item.question && (
+                                <h2 className={styles.questionTitle}>{t(item.question)}</h2>
+                            )}
+                        </div>
+
+                        <div className={styles.binaryButtonsWrapper}>
+                            {rawAnswers.map((ans, aIdx) => {
+                                const normCurrent = currentResponse.trim().toLowerCase();
+                                const normAns = ans.trim().toLowerCase();
+                                const isAnsTrue = normAns === "prawda" || normAns === "true";
+                                const isAnsFalse = normAns === "fałsz" || normAns === "falsz" || normAns === "false";
+                                const isCurrentTrue = normCurrent === "prawda" || normCurrent === "true";
+                                const isCurrentFalse = normCurrent === "fałsz" || normCurrent === "falsz" || normCurrent === "false";
+                                const isSelected =
+                                    normCurrent !== "" &&
+                                    (normCurrent === normAns ||
+                                        (isAnsTrue && isCurrentTrue) ||
+                                        (isAnsFalse && isCurrentFalse));
+                                const isCorrect = showAnswer && item.correctAnswer === ans;
+
+                                const translationKey =
+                                    ans.toLowerCase() === "true" || ans.toLowerCase() === "prawda"
+                                        ? "active.course.true"
+                                        : ans.toLowerCase() === "false" || ans.toLowerCase() === "fałsz"
+                                          ? "active.course.false"
+                                          : ans;
+
+                                const displayLabel = t(translationKey, ans);
+
+                                return (
+                                    <GameButton
+                                        key={`tf-${qIdx}-${aIdx}`}
+                                        size="standard"
+                                        color={isCorrect ? "correct" : isSelected ? "violet" : "glass"}
+                                        selected={isSelected}
+                                        onClick={() => handleSelectOption(qIdx, ans)}
+                                    >
+                                        {displayLabel}
+                                    </GameButton>
+                                );
+                            })}
+                        </div>
+                    </div>
+                );
+            })}
         </div>
     );
 };

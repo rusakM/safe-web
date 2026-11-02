@@ -44,7 +44,7 @@ export async function sendData<T>(
             method,
             url,
             withCredentials: true,
-        }).catch();
+        });
         return response.data as T;
     } catch (error) {
         if (axios.isAxiosError(error)) throw error?.response?.data;

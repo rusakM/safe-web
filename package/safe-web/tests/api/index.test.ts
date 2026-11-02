@@ -54,6 +54,17 @@ describe('API Client Layer', () => {
             }));
             expect(result).toEqual({ id: 123 });
         });
+
+        it('should handle axios error on sendData and throw response data', async () => {
+            const axiosError = {
+                isAxiosError: true,
+                response: { data: { error: 'Failed request' } },
+            };
+            vi.mocked(axios.isAxiosError).mockReturnValue(true);
+            vi.mocked(axios).mockRejectedValueOnce(axiosError);
+
+            await expect(sendData('/api/err', {}, 'POST')).rejects.toEqual({ error: 'Failed request' });
+        });
     });
 
     describe('AppError', () => {

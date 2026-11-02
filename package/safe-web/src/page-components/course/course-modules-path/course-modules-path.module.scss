@@ -105,6 +105,10 @@
     }
 }
 
+.iconCompleted {
+    filter: brightness(0) saturate(100%) invert(80%) sepia(58%) saturate(1056%) hue-rotate(352deg) brightness(103%) contrast(104%);
+}
+
 .nodeLabel {
     font-family: fonts.$playfair-display, serif;
     font-size: 24px;
