@@ -93,10 +93,25 @@ $min-desktop-height: 260px;
     }
 }
 
+.buttonsContainer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 24px;
+    }
+}
+
 .button {
     padding: 8px 16px;
     border-color: colors.$violet-dark;
     @media (min-width: breakpoints.$desktop) {
         padding: 12px 18px;
     }
+}
+
+.resultsButton {
+    border-color: colors.$grey-light-border;
 }

@@ -86,4 +86,33 @@ describe("MultiChoose Component", () => {
         fireEvent.click(btnB);
         expect(handleSelect).not.toHaveBeenCalled();
     });
+
+    it("should highlight correct answers when showAnswer is true", () => {
+        const group: IQuestionScreenGroup = {
+            type: constantsCourse.TYPES_ENUM.MULTI_CHOOSE,
+            items: [
+                {
+                    questionIndex: 0,
+                    question: "Summary multi question",
+                    answers: ["Choice 1", "Choice 2", "Choice 3", "Choice 4"],
+                    correctAnswer: JSON.stringify([0, 2]),
+                },
+            ],
+        };
+
+        render(
+            <MultiChoose
+                group={group}
+                showAnswer={true}
+            />
+        );
+
+        const btn1 = screen.getByRole("button", { name: "Choice 1" });
+        const btn2 = screen.getByRole("button", { name: "Choice 2" });
+        const btn3 = screen.getByRole("button", { name: "Choice 3" });
+
+        expect(btn1.className).toContain("violet");
+        expect(btn2.className).toContain("glass");
+        expect(btn3.className).toContain("violet");
+    });
 });

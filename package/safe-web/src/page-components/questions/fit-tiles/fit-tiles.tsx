@@ -37,9 +37,11 @@ const parsePairs = (raw?: string): ITilePair[] => {
 const FitTiles: React.FC<IQuestionComponentProps> = ({
     group,
     question,
+    showAnswer = false,
     playerResponse,
     playerScores,
     onSelectAnswer,
+    isSummary = false,
 }) => {
     const { t } = useTranslate();
     const item: IIndexedQuestion | undefined =
@@ -58,8 +60,12 @@ const FitTiles: React.FC<IQuestionComponentProps> = ({
 
     const answers = item.answers || [];
     const maxPairs = Math.floor(answers.length / 2);
+    const savedPairs = pairs.length > 0 ? pairs : parsePairs(initialSaved);
+    const activePairs = showAnswer && item.correctAnswer ? parsePairs(item.correctAnswer) : savedPairs;
 
     const handleTileClick = (clickedIdx: number) => {
+        if (isSummary || showAnswer) return;
+
         const existingPair = pairs.find((p) => p.tile1 === clickedIdx || p.tile2 === clickedIdx);
         if (existingPair) {
             setPairs((prev) => prev.filter((p) => p !== existingPair));
@@ -109,18 +115,30 @@ const FitTiles: React.FC<IQuestionComponentProps> = ({
     };
 
     const isGridSix = answers.length === 6;
+    const gridClass = isSummary
+        ? styles.summaryTilesGrid
+        : isGridSix
+          ? styles.tilesGridSix
+          : styles.tilesGrid;
 
     return (
         <article className={styles.questionBlock}>
-            {item.question && (
+            {!isSummary && item.question && (
                 <h2 className={styles.questionTitle}>{t(item.question)}</h2>
             )}
 
-            <div className={isGridSix ? styles.tilesGridSix : styles.tilesGrid}>
+            <div className={gridClass}>
                 {answers.map((ans, idx) => {
-                    const matchedPair = pairs.find((p) => p.tile1 === idx || p.tile2 === idx);
-                    const isPending = pendingTileIndex === idx;
+                    const matchedPair = activePairs.find((p) => p.tile1 === idx || p.tile2 === idx);
+                    const isPending = !showAnswer && pendingTileIndex === idx;
                     const isSelected = Boolean(matchedPair) || isPending;
+
+                    const additionalClasses = [
+                        isPending ? styles.tilePending : "",
+                        isSummary ? styles.summaryTileButton : "",
+                    ]
+                        .filter(Boolean)
+                        .join(" ") || undefined;
 
                     return (
                         <GameButton
@@ -129,7 +147,7 @@ const FitTiles: React.FC<IQuestionComponentProps> = ({
                             color={isSelected ? "violet" : "glass"}
                             selected={isSelected}
                             number={matchedPair ? matchedPair.pairNumber : undefined}
-                            additionalClasses={isPending ? styles.tilePending : undefined}
+                            additionalClasses={additionalClasses}
                             onClick={() => handleTileClick(idx)}
                         >
                             {ans ? t(ans) : `Tile ${idx + 1}`}

@@ -89,4 +89,45 @@ describe("SelectCorrectAnswer Component", () => {
 
         expect(handleSelect).toHaveBeenCalledWith(0, "Yes");
     });
+
+    it("should hide media when isSummary is true and highlight correct answer on showAnswer", () => {
+        const group: IQuestionScreenGroup = {
+            type: constantsCourse.TYPES_ENUM.SELECT_CORRECT_ANSWER,
+            items: [
+                {
+                    questionIndex: 0,
+                    question: "Summary question",
+                    answers: ["Yes", "No"],
+                    correctAnswer: "Yes",
+                    media: [
+                        {
+                            type: constantsCourse.QUESTION_MEDIA_TYPES_ENUM.PHOTO,
+                            url: "https://safe-web.example.com/assets/img.jpg",
+                        },
+                    ],
+                },
+            ],
+        };
+
+        const { rerender } = render(
+            <SelectCorrectAnswer
+                group={group}
+                isSummary={true}
+                showAnswer={false}
+            />
+        );
+
+        expect(screen.queryByRole("img")).not.toBeInTheDocument();
+
+        rerender(
+            <SelectCorrectAnswer
+                group={group}
+                isSummary={true}
+                showAnswer={true}
+            />
+        );
+
+        const yesBtn = screen.getByRole("button", { name: "Yes" });
+        expect(yesBtn.className).toContain("violet");
+    });
 });

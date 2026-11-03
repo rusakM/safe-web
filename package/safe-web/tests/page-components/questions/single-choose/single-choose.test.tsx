@@ -78,4 +78,39 @@ describe("SingleChoose Component", () => {
 
         expect(handleSelect).toHaveBeenCalledWith(0, "9");
     });
+
+    it("should render text options for non-scale questions and highlight correct answer on showAnswer", () => {
+        const handleSelect = vi.fn();
+        const { rerender } = render(
+            <SingleChoose
+                question={{
+                    question: "Text single choice?",
+                    answers: ["Choice A", "Choice B", "Choice C", "Choice D"],
+                    correctAnswer: "Choice B",
+                }}
+                showAnswer={false}
+                onSelectAnswer={handleSelect}
+            />
+        );
+
+        expect(screen.getByText("Text single choice?")).toBeInTheDocument();
+        const choiceA = screen.getByRole("button", { name: "Choice A" });
+        fireEvent.click(choiceA);
+        expect(handleSelect).toHaveBeenCalledWith("Choice A");
+
+        rerender(
+            <SingleChoose
+                question={{
+                    question: "Text single choice?",
+                    answers: ["Choice A", "Choice B", "Choice C", "Choice D"],
+                    correctAnswer: "Choice B",
+                }}
+                showAnswer={true}
+                onSelectAnswer={handleSelect}
+            />
+        );
+
+        const choiceB = screen.getByRole("button", { name: "Choice B" });
+        expect(choiceB.className).toContain("violet");
+    });
 });

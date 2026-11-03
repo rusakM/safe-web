@@ -12,4 +12,19 @@ describe('ToggleSwitch Component', () => {
         fireEvent.click(screen.getByText('Notifications').previousSibling as HTMLElement);
         expect(handleToggle).toHaveBeenCalledTimes(1);
     });
+
+    it('should support labelPosition="left"', () => {
+        const handleToggle = vi.fn();
+        const { container } = render(
+            <ToggleSwitch
+                label="Left Label"
+                value={true}
+                onToggle={handleToggle}
+                labelPosition="left"
+            />
+        );
+        expect(screen.getByText('Left Label')).toBeInTheDocument();
+        const wrapper = container.firstChild as HTMLElement;
+        expect(wrapper.className).toContain('labelLeft');
+    });
 });

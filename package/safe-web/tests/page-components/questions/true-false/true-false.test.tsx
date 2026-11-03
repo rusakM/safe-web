@@ -91,4 +91,45 @@ describe("TrueFalse Component", () => {
 
         expect(handleSelect).toHaveBeenCalledWith(0, "True");
     });
+
+    it("should hide media when isSummary is true and highlight correct answer on showAnswer", () => {
+        const group: IQuestionScreenGroup = {
+            type: constantsCourse.TYPES_ENUM.TRUE_FALSE,
+            items: [
+                {
+                    questionIndex: 0,
+                    question: "Summary TF question",
+                    answers: ["True", "False"],
+                    correctAnswer: "True",
+                    media: [
+                        {
+                            type: constantsCourse.QUESTION_MEDIA_TYPES_ENUM.PHOTO,
+                            url: "https://safe-web.example.com/assets/img.jpg",
+                        },
+                    ],
+                },
+            ],
+        };
+
+        const { rerender } = render(
+            <TrueFalse
+                group={group}
+                isSummary={true}
+                showAnswer={false}
+            />
+        );
+
+        expect(screen.queryByRole("img")).not.toBeInTheDocument();
+
+        rerender(
+            <TrueFalse
+                group={group}
+                isSummary={true}
+                showAnswer={true}
+            />
+        );
+
+        const trueBtn = screen.getByRole("button", { name: "True" });
+        expect(trueBtn.className).toContain("violet");
+    });
 });

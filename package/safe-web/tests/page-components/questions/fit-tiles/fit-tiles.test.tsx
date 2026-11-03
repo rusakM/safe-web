@@ -94,4 +94,35 @@ describe("FitTiles Component", () => {
         fireEvent.click(tileA);
         expect(screen.queryByText("1")).not.toBeInTheDocument();
     });
+
+    it("should hide question title in summary mode and load correct pairs when showAnswer is true", () => {
+        const group: IQuestionScreenGroup = {
+            type: constantsCourse.TYPES_ENUM.FIT_TILES,
+            items: [
+                {
+                    questionIndex: 0,
+                    question: "Summary fit tiles question",
+                    answers: ["A", "B", "C", "D"],
+                    correctAnswer: JSON.stringify([[0, 1], [2, 3]]),
+                },
+            ],
+        };
+
+        render(
+            <FitTiles
+                group={group}
+                isSummary={true}
+                showAnswer={true}
+            />
+        );
+
+        // Title should be hidden in summary mode
+        expect(screen.queryByText("Summary fit tiles question")).not.toBeInTheDocument();
+
+        // Pairs 1 and 2 should be displayed from correctAnswer
+        const pairOnes = screen.getAllByText("1");
+        const pairTwos = screen.getAllByText("2");
+        expect(pairOnes).toHaveLength(2);
+        expect(pairTwos).toHaveLength(2);
+    });
 });

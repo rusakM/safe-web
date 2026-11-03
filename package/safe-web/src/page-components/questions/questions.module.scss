@@ -74,12 +74,12 @@
 // Single choose (skala 1-10)
 .scaleGrid {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px 5px;
     width: 100%;
 
     @media (min-width: breakpoints.$desktop) {
-        grid-template-columns: repeat(10, 1fr);
+        grid-template-columns: repeat(10, minmax(0, 1fr));
         gap: 20px;
     }
 }
@@ -87,13 +87,27 @@
 // Multi choose (4 przyciski: 2x2 mobile, 1x4 desktop)
 .multiGrid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
     width: 100%;
 
+    button {
+        font-size: 12px;
+        line-height: 16px;
+        padding: 10px 8px;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
     @media (min-width: breakpoints.$desktop) {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 24px;
+
+        button {
+            font-size: 16px;
+            line-height: 22px;
+            padding: 18px 16px;
+        }
     }
 }
 
@@ -215,6 +229,30 @@
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 24px;
+    }
+}
+
+.summaryTilesGrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    width: 100%;
+
+    @media (min-width: breakpoints.$desktop) {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 30px 20px;
+        width: 100%;
+    }
+}
+
+.summaryTileButton {
+    min-height: 80px;
+    border-radius: 6px;
+
+    @media (min-width: breakpoints.$desktop) {
+        min-height: 260px;
+        aspect-ratio: 1 / 1;
+        border-radius: 12px;
     }
 }
 

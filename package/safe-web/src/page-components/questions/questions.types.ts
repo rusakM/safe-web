@@ -5,6 +5,7 @@ export interface IQuestionGroupComponentProps {
     showAnswer?: boolean;
     playerScores?: IQuestionScore[];
     onSelectAnswer?: (questionIndex: number, response: string) => void;
+    isSummary?: boolean;
 }
 
 export interface IQuestionComponentProps {
@@ -15,4 +16,5 @@ export interface IQuestionComponentProps {
     playerScores?: IQuestionScore[];
     isAnswerCorrect?: boolean;
     onSelectAnswer?: (questionIndexOrResponse: number | string, response?: string) => void;
+    isSummary?: boolean;
 }

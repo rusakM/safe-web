@@ -19,4 +19,42 @@ describe('CourseCard Component', () => {
         fireEvent.click(screen.getByText('course.buttons.start'));
         expect(handleStart).toHaveBeenCalledTimes(1);
     });
+
+    it('should show restart button when status is completed', () => {
+        render(
+            <CourseCard
+                header="Completed Course"
+                status="completed"
+            />
+        );
+        expect(screen.getByText(/Rozpocznij ponownie|course\.buttons\.restart/)).toBeInTheDocument();
+    });
+
+    it('should show and handle results button when status is pending or completed and showResults is provided', () => {
+        const handleResults = vi.fn();
+        render(
+            <CourseCard
+                header="Pending Course"
+                status="pending"
+                showResults={handleResults}
+            />
+        );
+        const resultsBtn = screen.getByText(/Pokaż wyniki|course\.buttons\.show\.results/);
+        expect(resultsBtn).toBeInTheDocument();
+
+        fireEvent.click(resultsBtn);
+        expect(handleResults).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not show results button when status is not-started even if showResults is provided', () => {
+        const handleResults = vi.fn();
+        render(
+            <CourseCard
+                header="Not Started Course"
+                status="not-started"
+                showResults={handleResults}
+            />
+        );
+        expect(screen.queryByText('course.buttons.show.results')).not.toBeInTheDocument();
+    });
 });

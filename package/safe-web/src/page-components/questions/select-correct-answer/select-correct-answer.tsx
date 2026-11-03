@@ -13,6 +13,7 @@ const SelectCorrectAnswer: React.FC<IQuestionComponentProps> = ({
     playerResponse,
     playerScores,
     onSelectAnswer,
+    isSummary = false,
 }) => {
     const { t } = useTranslate();
     const [localResponses, setLocalResponses] = useState<Record<number, string>>({});
@@ -21,6 +22,7 @@ const SelectCorrectAnswer: React.FC<IQuestionComponentProps> = ({
         group?.items || (question ? [{ ...question, questionIndex: question.questionNumber ?? 0 }] : []);
 
     const handleSelectOption = (questionIndex: number, ans: string) => {
+        if (isSummary || showAnswer) return;
         setLocalResponses((prev) => ({
             ...prev,
             [questionIndex]: ans,
@@ -44,12 +46,14 @@ const SelectCorrectAnswer: React.FC<IQuestionComponentProps> = ({
                 const currentResponse =
                     localResponses[qIdx] ?? existingScore?.response ?? playerResponse ?? "";
 
-                const photoMedia = item.media?.find(
-                    (m) =>
-                        m.type === "PHOTO" ||
-                        m.type?.toString() === "PHOTO" ||
-                        Boolean(m.url)
-                );
+                const photoMedia = !isSummary
+                    ? item.media?.find(
+                          (m) =>
+                              m.type === "PHOTO" ||
+                              m.type?.toString() === "PHOTO" ||
+                              Boolean(m.url)
+                      )
+                    : undefined;
 
                 return (
                     <div key={`select-correct-${qIdx}`} className={styles.binaryRow}>
@@ -69,14 +73,16 @@ const SelectCorrectAnswer: React.FC<IQuestionComponentProps> = ({
                         <div className={styles.selectCorrectButtonsWrapper}>
                             {answers.map((ans, aIdx) => {
                                 const isSelected = currentResponse === ans;
-                                const isCorrect = showAnswer && item.correctAnswer === ans;
+                                const isCorrectOption =
+                                    item.correctAnswer === ans || item.correctAnswerIndex === aIdx;
+                                const isHighlighted = showAnswer ? isCorrectOption : isSelected;
 
                                 return (
                                     <GameButton
                                         key={`option-${qIdx}-${aIdx}`}
                                         size="standard"
-                                        color={isCorrect ? "correct" : isSelected ? "violet" : "glass"}
-                                        selected={isSelected}
+                                        color={isHighlighted ? "violet" : "glass"}
+                                        selected={isHighlighted}
                                         additionalClasses={styles.selectCorrectButton}
                                         onClick={() => handleSelectOption(qIdx, ans)}
                                     >

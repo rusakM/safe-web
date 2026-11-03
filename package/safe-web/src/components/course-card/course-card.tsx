@@ -15,12 +15,26 @@ export interface ICourseCard {
     header?: string;
     picture?: string;
     start?: () => void;
+    showResults?: () => void;
     status?: TCourseStatus;
 }
 
-const CourseCard: React.FC<ICourseCard> = ({ description, header, picture, start, status = "not-started" }) => {
+const CourseCard: React.FC<ICourseCard> = ({
+    description,
+    header,
+    picture,
+    start,
+    showResults,
+    status = "not-started",
+}) => {
     const { t } = useTranslate();
     const { isMobile } = useDeviceType();
+
+    const startButtonLabel =
+        status === "completed"
+            ? t("course.buttons.restart", "Rozpocznij ponownie")
+            : t("course.buttons.start");
+
     return (
         <div className={styles.cardContainer}>
             <div className={styles.card}>
@@ -44,7 +58,21 @@ const CourseCard: React.FC<ICourseCard> = ({ description, header, picture, start
                         </p>
                     </PrimaryContainer>
                     <PrimaryContainer contentAlignment={isMobile ? "center" : "left"}>
-                        <PrimaryButton color="violet" onClick={start} additionalClasses={`${styles.button}`}>{t("course.buttons.start")}</PrimaryButton>
+                        <div className={styles.buttonsContainer}>
+                            <PrimaryButton color="violet" onClick={start} additionalClasses={`${styles.button}`}>
+                                {startButtonLabel}
+                            </PrimaryButton>
+                            {(status === "pending" || status === "completed") && showResults && (
+                                <PrimaryButton
+                                    color="grey"
+                                    gradient={true}
+                                    onClick={showResults}
+                                    additionalClasses={`${styles.button} ${styles.resultsButton}`}
+                                >
+                                    {t("course.buttons.show.results", "Pokaż wyniki")}
+                                </PrimaryButton>
+                            )}
+                        </div>
                     </PrimaryContainer>
                 </PrimaryContainer>
             </div>

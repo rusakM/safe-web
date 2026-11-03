@@ -45,6 +45,7 @@ const MultiChoose: React.FC<IQuestionComponentProps> = ({
     playerResponse,
     playerScores,
     onSelectAnswer,
+    isSummary = false,
 }) => {
     const { t } = useTranslate();
     const [localSelected, setLocalSelected] = useState<Record<number, number[]>>({});
@@ -53,6 +54,7 @@ const MultiChoose: React.FC<IQuestionComponentProps> = ({
         group?.items || (question ? [{ ...question, questionIndex: question.questionNumber ?? 0 }] : []);
 
     const handleToggleOption = (qIdx: number, item: IIndexedQuestion, optIdx: number) => {
+        if (isSummary || showAnswer) return;
         const answers = item.answers || [];
         const requiredCount = getRequiredCount(item);
         const existingScore = playerScores?.find((qs) => qs.question === qIdx);
@@ -101,27 +103,36 @@ const MultiChoose: React.FC<IQuestionComponentProps> = ({
                         <div className={styles.multiGrid}>
                             {answers.map((ans, aIdx) => {
                                 const isSelected = selectedList.includes(aIdx) || initialSaved === ans;
-                                let isCorrect = false;
+                                let isCorrectOption = false;
 
-                                if (showAnswer && item.correctAnswer) {
+                                if (item.correctAnswer) {
                                     try {
                                         const parsed = JSON.parse(item.correctAnswer);
                                         if (Array.isArray(parsed)) {
-                                            isCorrect = parsed.includes(aIdx) || parsed.includes(ans);
+                                            isCorrectOption =
+                                                parsed.includes(aIdx) ||
+                                                parsed.includes(ans) ||
+                                                parsed.includes(String(aIdx));
                                         } else {
-                                            isCorrect = item.correctAnswer === ans;
+                                            isCorrectOption =
+                                                item.correctAnswer === ans ||
+                                                item.correctAnswer === String(aIdx);
                                         }
                                     } catch {
-                                        isCorrect = item.correctAnswer === ans;
+                                        isCorrectOption =
+                                            item.correctAnswer === ans ||
+                                            item.correctAnswer === String(aIdx);
                                     }
                                 }
+
+                                const isHighlighted = showAnswer ? isCorrectOption : isSelected;
 
                                 return (
                                     <GameButton
                                         key={`option-${qIdx}-${aIdx}`}
                                         size="standard"
-                                        color={isCorrect ? "correct" : isSelected ? "violet" : "glass"}
-                                        selected={isSelected}
+                                        color={isHighlighted ? "violet" : "glass"}
+                                        selected={isHighlighted}
                                         onClick={() => handleToggleOption(qIdx, item, aIdx)}
                                     >
                                         {ans ? t(ans) : `Option ${aIdx + 1}`}

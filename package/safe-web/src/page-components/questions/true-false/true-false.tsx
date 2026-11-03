@@ -13,6 +13,7 @@ const TrueFalse: React.FC<IQuestionComponentProps> = ({
     playerResponse,
     playerScores,
     onSelectAnswer,
+    isSummary = false,
 }) => {
     const { t } = useTranslate();
     const [localResponses, setLocalResponses] = useState<Record<number, string>>({});
@@ -21,6 +22,7 @@ const TrueFalse: React.FC<IQuestionComponentProps> = ({
         group?.items || (question ? [{ ...question, questionIndex: question.questionNumber ?? 0 }] : []);
 
     const handleSelectOption = (questionIndex: number, ans: string) => {
+        if (isSummary || showAnswer) return;
         setLocalResponses((prev) => ({
             ...prev,
             [questionIndex]: ans,
@@ -44,12 +46,14 @@ const TrueFalse: React.FC<IQuestionComponentProps> = ({
                 const currentResponse =
                     localResponses[qIdx] ?? existingScore?.response ?? playerResponse ?? "";
 
-                const photoMedia = item.media?.find(
-                    (m) =>
-                        m.type === "PHOTO" ||
-                        m.type?.toString() === "PHOTO" ||
-                        Boolean(m.url)
-                );
+                const photoMedia = !isSummary
+                    ? item.media?.find(
+                          (m) =>
+                              m.type === "PHOTO" ||
+                              m.type?.toString() === "PHOTO" ||
+                              Boolean(m.url)
+                      )
+                    : undefined;
 
                 return (
                     <div key={`true-false-${qIdx}`} className={styles.binaryRow}>
@@ -79,7 +83,18 @@ const TrueFalse: React.FC<IQuestionComponentProps> = ({
                                     (normCurrent === normAns ||
                                         (isAnsTrue && isCurrentTrue) ||
                                         (isAnsFalse && isCurrentFalse));
-                                const isCorrect = showAnswer && item.correctAnswer === ans;
+
+                                const normCorrect = (item.correctAnswer || "").trim().toLowerCase();
+                                const isCorrectTrue = normCorrect === "prawda" || normCorrect === "true";
+                                const isCorrectFalse = normCorrect === "fałsz" || normCorrect === "falsz" || normCorrect === "false";
+                                const isCorrectOption =
+                                    (normCorrect !== "" &&
+                                        (normCorrect === normAns ||
+                                            (isAnsTrue && isCorrectTrue) ||
+                                            (isAnsFalse && isCorrectFalse))) ||
+                                    item.correctAnswerIndex === aIdx;
+
+                                const isHighlighted = showAnswer ? isCorrectOption : isSelected;
 
                                 const translationKey =
                                     ans.toLowerCase() === "true" || ans.toLowerCase() === "prawda"
@@ -94,8 +109,8 @@ const TrueFalse: React.FC<IQuestionComponentProps> = ({
                                     <GameButton
                                         key={`tf-${qIdx}-${aIdx}`}
                                         size="standard"
-                                        color={isCorrect ? "correct" : isSelected ? "violet" : "glass"}
-                                        selected={isSelected}
+                                        color={isHighlighted ? "violet" : "glass"}
+                                        selected={isHighlighted}
                                         onClick={() => handleSelectOption(qIdx, ans)}
                                     >
                                         {displayLabel}

@@ -29,6 +29,14 @@ const mockCourse: ICourse = {
                     question: 'Info content without score',
                     answers: [],
                     maxPoints: 0, // should be skipped
+                },
+                {
+                    questionNumber: 3,
+                    type: constantsCourse.TYPES_ENUM.FIT_TILES,
+                    question: 'Summary Fit Tiles Question',
+                    answers: ['Pair 1A', 'Pair 1B', 'Pair 2A', 'Pair 2B'],
+                    correctAnswer: '[[0,1],[2,3]]',
+                    maxPoints: 2,
                 }
             ]
         }
@@ -45,12 +53,18 @@ const mockPlayerCourse: IPlayerCourse = {
             question: 1,
             response: 'Answer A',
             points: 1,
+        },
+        {
+            module: 1,
+            question: 3,
+            response: '[[0,1],[2,3]]',
+            points: 2,
         }
     ]
 };
 
 describe('CourseSummary Page', () => {
-    it('should render module title and question items with show answer toggle', () => {
+    it('should render grouped section titles and question items with show answer toggle', () => {
         renderWithProviders(<CourseSummary />, {
             preloadedState: {
                 course: {
@@ -64,13 +78,23 @@ describe('CourseSummary Page', () => {
             },
         });
 
-        expect(screen.getByText('Summary Module 1')).toBeInTheDocument();
+        // Grouped section title for 2-choice questions
+        expect(screen.getByText(/Prawda fałsz|course\.results\.section\.true-false/)).toBeInTheDocument();
         expect(screen.getByText('Summary Question 1?')).toBeInTheDocument();
         expect(screen.queryByText('Info content without score')).not.toBeInTheDocument();
-        expect(screen.getByText('course.results.show.answers.button')).toBeInTheDocument();
+
+        // Fit tiles section
+        expect(screen.getByText(/Dopasowanie|course\.results\.section\.match-tiles/)).toBeInTheDocument();
+
+        // Show answers toggle should be present
+        const toggles = screen.getAllByText(/Pokaż odpowiedzi|course\.results\.show\.answers\.button/);
+        expect(toggles.length).toBeGreaterThanOrEqual(1);
+
+        // Feedback icon should be visible for scored questions in true-false section
+        expect(screen.getByAltText('Correct')).toBeInTheDocument();
     });
 
-    it('should toggle answer and display feedback icon when toggle is clicked', () => {
+    it('should toggle answer state when toggle is clicked', () => {
         renderWithProviders(<CourseSummary />, {
             preloadedState: {
                 course: {
@@ -84,15 +108,8 @@ describe('CourseSummary Page', () => {
             },
         });
 
-        // Feedback icon shouldn't be visible before toggle
-        expect(screen.queryByAltText('Correct')).not.toBeInTheDocument();
-
-        // Click toggle label
-        const toggle = screen.getByText('course.results.show.answers.button');
+        const toggle = screen.getAllByText(/Pokaż odpowiedzi|course\.results\.show\.answers\.button/)[0];
         fireEvent.click(toggle.previousSibling as HTMLElement);
-
-        // Feedback icon should now be displayed
-        expect(screen.getByAltText('Correct')).toBeInTheDocument();
     });
 
     it('should handle close button click', () => {

@@ -139,7 +139,7 @@ describe("Course Page", () => {
         });
 
         expect(screen.getByText("What is phishing?")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "1" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Option 1" })).toBeInTheDocument();
     });
 
     it("should render custom children when provided", () => {
