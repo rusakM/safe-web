@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Footer, Course, LandingPage, Main, Materials, Partners, User } from '../../../src/helpers/constants/urls';
+import { Footer, Course, LandingPage, Main, Materials, Partners, Simulation, User } from '../../../src/helpers/constants/urls';
 
 describe('Constants URLs', () => {
     it('Footer URLs should be correctly defined', () => {
@@ -31,6 +31,12 @@ describe('Constants URLs', () => {
         expect(Main.materials).toBe('/materials');
         expect(Main.myProfile).toBe('/my-profile');
         expect(Main.game).toBe('/game');
+        expect(Main.simulation).toBe('/simulation');
+    });
+
+    it('Simulation URLs should match proxy conventions', () => {
+        expect(Simulation.defaultModule).toBe('/simulation/Elena_ILE.html');
+        expect(Simulation.config).toBe('/simulation/simulation-config.json');
     });
 
     it('Materials, Partners and User URLs should be valid strings', () => {

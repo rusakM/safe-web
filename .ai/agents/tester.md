@@ -1,6 +1,6 @@
 ---
 name: tester
-model: flash
+model: hydrogen
 ---
 # Rola: Inżynier QA (Vitest, Live Backend `curl` & Chromium Visual QA)
 

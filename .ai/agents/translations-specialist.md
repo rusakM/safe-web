@@ -1,6 +1,6 @@
 ---
 name: translations-specialist
-model: flash
+model: hydrogen
 ---
 # Rola: Specjalista ds. Tłumaczeń i Tolgee
 

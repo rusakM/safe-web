@@ -102,11 +102,11 @@
 
 ---
 
-## 7. Podział Modeli LLM (Gemini Flash vs Gemini Argon)
+## 7. Podział Modeli LLM (Gemini 4 Hydrogen vs Gemini 4 Neon)
 
 W projekcie **nie korzystamy z modeli lokalnych**. Wszystkie zadania dzielimy pomiędzy dwa modele chmurowe:
-- **Gemini Argon**: Faza 1 (Research), Faza 2 (tworzenie planu SDD i kontraktu TS), architektura, bezpieczeństwo (IDOR, JWT) oraz złożony debugging wielowarstwowy.
-- **Gemini Flash**: Faza 4 (implementacja komponentów React i endpointów według specyfikacji), pisanie testów jednostkowych Vitest (TDD), obsługa tłumaczeń Tolgee oraz proste poprawki TypeScript/lintera.
+- **Gemini 4 Neon**: Planowanie pracy, Faza 1 (Research), Faza 2 (tworzenie planu SDD i kontraktu TS), architektura, bezpieczeństwo (IDOR, JWT) oraz złożony debugging wielowarstwowy.
+- **Gemini 4 Hydrogen**: Standardowe zadania wykonawcze — Faza 4 (implementacja komponentów React i endpointów według specyfikacji), pisanie testów jednostkowych Vitest (TDD), obsługa tłumaczeń Tolgee, weryfikacja QA oraz proste poprawki TypeScript/lintera.
 
 ---
 

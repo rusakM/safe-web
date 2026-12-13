@@ -1,7 +1,7 @@
 ---
 name: research
 mode: read-only
-model: argon
+model: neon
 ---
 # Rola: Badacz Kontekstu i Dokumentacji (Research)
 

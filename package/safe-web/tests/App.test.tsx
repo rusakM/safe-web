@@ -82,4 +82,63 @@ describe('App Component', () => {
         // Courses page should load
         expect(await screen.findByText('manuals.header')).toBeInTheDocument();
     });
+
+    it('should redirect unauthenticated users away from "/simulation" to "/"', () => {
+        renderWithProviders(
+            <Suspense fallback={<div>Loading...</div>}>
+                <App />
+            </Suspense>,
+            {
+                route: '/simulation',
+                preloadedState: {
+                    user: {
+                        currentUser: null,
+                        isLoading: false,
+                        error: null,
+                    } as any,
+                },
+            }
+        );
+
+        expect(screen.getByText('landing-page.header1')).toBeInTheDocument();
+    });
+
+    it('should render Simulation page on "/simulation" for authenticated users', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+            ok: false,
+            status: 404,
+            headers: new Headers(),
+            text: async () => '',
+            json: async () => ({}),
+        } as unknown as Response);
+
+        renderWithProviders(
+            <Suspense fallback={<div>Loading...</div>}>
+                <App />
+            </Suspense>,
+            {
+                route: '/simulation',
+                preloadedState: {
+                    user: {
+                        currentUser: {
+                            _id: 'u1',
+                            email: 'user@safeweb.org',
+                            firstName: 'Anna',
+                            lastName: 'Nowak',
+                            role: UserRoleEnum.STUDENT,
+                            isEnabled: true,
+                        },
+                        isLoading: false,
+                        error: null,
+                    } as any,
+                },
+            }
+        );
+
+        expect(await screen.findByAltText('SafeWeb Logo')).toBeInTheDocument();
+        expect(
+            screen.getAllByRole('button', { name: 'Back to SafeWeb' }).length
+        ).toBeGreaterThanOrEqual(1);
+        vi.restoreAllMocks();
+    });
 });

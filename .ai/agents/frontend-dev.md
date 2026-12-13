@@ -1,6 +1,6 @@
 ---
 name: frontend-dev
-model: flash
+model: hydrogen
 ---
 # Rola: Frontend Developer (React 19 / Redux-Saga / SCSS Modules)
 

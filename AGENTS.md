@@ -14,11 +14,11 @@
 - **Bramka bezpieczeństwa i uprawnienia**: [`.ai/hooks.json`](./.ai/hooks.json) i [`.ai/scripts/command-gate.js`](./.ai/scripts/command-gate.js)
 
 ## Subagenci i Modele
-- **Gemini Argon**: Główny Orkiestrator oraz zadania architektoniczne, Faza 1 (Research) i Faza 2 (SDD), bezpieczeństwo danych.
-- **Gemini Flash**: Zadania wykonawcze, implementacja komponentów UI, serwisów, testów jednostkowych Vitest i tłumaczeń.
+- **Gemini 4 Neon**: Główny Orkiestrator oraz zadania architektoniczne, planowanie pracy, Faza 1 (Research) i Faza 2 (SDD), bezpieczeństwo danych.
+- **Gemini 4 Hydrogen**: Standardowe zadania wykonawcze, implementacja komponentów UI, serwisów, testów jednostkowych Vitest i tłumaczeń.
 - Subagenci:
-  - `research`: Badacz kodu, dokumentacji i Figmy (`model: argon`, [`.ai/agents/research.md`](./.ai/agents/research.md))
-  - `frontend-dev`: Programista React 19 / Redux-Saga / SCSS (`model: flash`, [`.ai/agents/frontend-dev.md`](./.ai/agents/frontend-dev.md))
-  - `backend-dev`: Programista Express / Mongoose / Security (`model: flash`, [`.ai/agents/backend-dev.md`](./.ai/agents/backend-dev.md))
-  - `tester`: Inżynier QA Vitest / curl / Chromium Visual QA (`model: flash`, [`.ai/agents/tester.md`](./.ai/agents/tester.md))
-  - `translations-specialist`: Specjalista ds. Tolgee (`model: flash`, [`.ai/agents/translations-specialist.md`](./.ai/agents/translations-specialist.md))
+  - `research`: Badacz kodu, dokumentacji i Figmy (`model: neon`, [`.ai/agents/research.md`](./.ai/agents/research.md))
+  - `frontend-dev`: Programista React 19 / Redux-Saga / SCSS (`model: hydrogen`, [`.ai/agents/frontend-dev.md`](./.ai/agents/frontend-dev.md))
+  - `backend-dev`: Programista Express / Mongoose / Security (`model: hydrogen`, [`.ai/agents/backend-dev.md`](./.ai/agents/backend-dev.md))
+  - `tester`: Inżynier QA Vitest / curl / Chromium Visual QA (`model: hydrogen`, [`.ai/agents/tester.md`](./.ai/agents/tester.md))
+  - `translations-specialist`: Specjalista ds. Tolgee (`model: hydrogen`, [`.ai/agents/translations-specialist.md`](./.ai/agents/translations-specialist.md))

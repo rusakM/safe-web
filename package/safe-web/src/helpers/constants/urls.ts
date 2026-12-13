@@ -34,6 +34,12 @@ export const Main = {
     myProgress: "/my-progress",
     materials: "/materials",
     myProfile: "/my-profile",
+    simulation: "/simulation",
+};
+
+export const Simulation = {
+    config: "/simulation/simulation-config.json",
+    defaultModule: "/simulation/Elena_ILE.html",
 };
 
 export const Materials = {

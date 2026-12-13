@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useMediaQuery } from "react-responsive";
 import { useNavigate } from "react-router-dom";
@@ -11,6 +11,7 @@ import styles from "./header.module.scss";
 //components
 import DropdownMenu from "../dropdown-menu/dropdown-menu";
 import PrimaryButton from "../primary-button/primary-button";
+import SimulationModal from "../simulation-modal/simulation-modal";
 
 //icons
 import Logo from "../../assets/icons/logo.png";
@@ -58,6 +59,7 @@ const Header: React.FC = () => {
     const isHeaderMenuHidden = useSelector(selectHeaderMenuHidden);
     const isLanguagesMenuHidden = useSelector(selectLanguagesMenuHidden);
     const isUserMenuHidden = useSelector(selectUserMenuHidden);
+    const [isSimulationModalOpen, setIsSimulationModalOpen] = useState(false);
 
     const languagesMenuRef = useRef<HTMLElement>(null);
     const headerMenuRef = useRef<HTMLElement>(null);
@@ -67,6 +69,13 @@ const Header: React.FC = () => {
     const userButtonRef = useRef<HTMLDivElement>(null);
 
     const hideAllMenus = useCallback(() => dispatch(hideAll()), []);
+    const handleCloseSimulationModal = useCallback(() => {
+        setIsSimulationModalOpen(false);
+    }, []);
+    const handleConfirmSimulation = useCallback(() => {
+        window.open(constantsUrls.Main.simulation, "_blank", "noopener,noreferrer");
+        setIsSimulationModalOpen(false);
+    }, []);
     const saveSelectedLanguage = (language: IUser['userInterfaceLanguage']) => dispatch(userEditStart({ userInterfaceLanguage: language }));
     const signOutStart = () => dispatch(signOut());
 
@@ -142,7 +151,8 @@ const Header: React.FC = () => {
                 navigate(constantsUrls.Main.myProfile);
                 break;
             case MENU_ACTIONS.SIMULATOR:
-                navigate(constantsUrls.Main.game);
+                hideAllMenus();
+                setIsSimulationModalOpen(true);
                 break;
             default:
                 console.log(action);
@@ -166,8 +176,9 @@ const Header: React.FC = () => {
     }
 
     return (
-        <div className={styles.headerWrapper}>
-            <div className={styles.headerContainer}>
+        <>
+            <div className={styles.headerWrapper}>
+                <div className={styles.headerContainer}>
                 <div className={styles.header}>
                     <img
                         src={Logo}
@@ -249,7 +260,15 @@ const Header: React.FC = () => {
                     reference={userMenuRef}
                 />
             }
-        </div>
+            </div>
+            {currentUser && (
+                <SimulationModal
+                    visible={isSimulationModalOpen}
+                    onClose={handleCloseSimulationModal}
+                    onConfirm={handleConfirmSimulation}
+                />
+            )}
+        </>
     );
 };
 

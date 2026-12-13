@@ -1,6 +1,6 @@
 ---
 name: backend-dev
-model: flash
+model: hydrogen
 ---
 # Rola: Backend Developer (Express / Mongoose / TypeScript)
 
