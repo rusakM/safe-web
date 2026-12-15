@@ -1,0 +1,384 @@
+@use "@styles/colors.scss" as *;
+@use "@styles/breakpoints.scss" as *;
+@use "@styles/fonts.scss" as *;
+@use "@styles/mixins.scss" as *;
+
+.osShell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: $max-height;
+    background-color: $dark-glass;
+    color: $white;
+    font-family: $lato, sans-serif;
+    overflow: hidden;
+}
+
+.topBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 12px;
+    background-color: $grey;
+    border-bottom: 1px solid $grey-border;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+
+    @media (min-width: $desktop) {
+        min-height: 56px;
+        padding: 8px 20px;
+        flex-wrap: nowrap;
+    }
+}
+
+.topBarLeft {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.backButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid $grey-border;
+    border-radius: 20px;
+    padding: 6px 12px;
+    cursor: pointer;
+    color: $glass;
+    font-family: $lato, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background-color 0.2s ease;
+    white-space: nowrap;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: $glass6;
+        }
+    }
+
+    @media (min-width: $desktop) {
+        font-size: 14px;
+        padding: 7px 14px;
+    }
+}
+
+.backIcon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.osBrand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: $white;
+    white-space: nowrap;
+
+    @media (min-width: $desktop) {
+        font-size: 16px;
+    }
+}
+
+.osStatusDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: $correct-answer;
+    flex-shrink: 0;
+}
+
+.topBarRight {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    @media (min-width: $desktop) {
+        gap: 12px;
+    }
+}
+
+.statusBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+    color: $white;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    @media (min-width: $desktop) {
+        font-size: 13px;
+        padding: 6px 12px;
+    }
+}
+
+.splitToggleButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+    color: $glass;
+    font-family: $lato, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: $glass6;
+        }
+    }
+}
+
+.splitToggleActive {
+    background-color: $violet-dark;
+    border-color: $violet-border;
+    color: $white;
+}
+
+.missionBar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+    background-color: $violet-dark4;
+    border-bottom: 1px solid $grey-border;
+    flex-shrink: 0;
+
+    @media (min-width: $desktop) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 20px;
+    }
+}
+
+.missionTextGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.missionTitle {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: $violet-border;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.missionDesc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: $glass;
+}
+
+.missionActionSlot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.desktopBody {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+
+    @media (min-width: $large-desktop) {
+        flex-direction: row;
+    }
+}
+
+.appLauncher {
+    order: 2;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    background-color: $grey;
+    border-top: 1px solid $grey-border;
+    flex-shrink: 0;
+
+    @media (min-width: $large-desktop) {
+        order: 1;
+        display: flex;
+        flex-direction: column;
+        width: 196px;
+        gap: 8px;
+        padding: 12px 10px;
+        border-top: none;
+        border-right: 1px solid $grey-border;
+    }
+}
+
+.launcherButton {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 6px;
+    border-radius: 8px;
+    background-color: $dark-glass;
+    border: 1px solid transparent;
+    color: $glass;
+    font-family: $lato, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    @media (min-width: $large-desktop) {
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 11px 12px;
+        font-size: 13px;
+    }
+
+    @include desktop-hover {
+        &:hover {
+            background-color: $glass6;
+        }
+    }
+}
+
+.launcherButtonActive {
+    background-color: $violet-dark4;
+    border-color: $violet-border;
+    color: $white;
+}
+
+.launcherLabelGroup {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.appMonogram {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background-color: $grey;
+    border: 1px solid $grey-border;
+    font-family: monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: $white;
+    flex-shrink: 0;
+}
+
+.appName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.appBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background-color: $red-button;
+    color: $white;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.windowsWorkspace {
+    order: 1;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 8px;
+    box-sizing: border-box;
+    overflow: hidden;
+
+    @media (min-width: $desktop) {
+        padding: 12px;
+    }
+}
+
+.windowsWorkspaceSplit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.appWindow {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 10px;
+    border: 1px solid $grey-border;
+    background-color: $dark-glass;
+    overflow: hidden;
+    box-shadow: 0 0 15px 4px rgba($black, 0.35);
+}
+
+.windowTitleBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background-color: $grey;
+    border-bottom: 1px solid $grey-border;
+    flex-shrink: 0;
+}
+
+.windowTitle {
+    font-size: 13px;
+    font-weight: 700;
+    color: $white;
+}
+
+.windowSwapSelect {
+    padding: 4px 8px;
+    border-radius: 5px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+    color: $white;
+    font-family: $lato, sans-serif;
+    font-size: 12px;
+}
+
+.windowBody {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}

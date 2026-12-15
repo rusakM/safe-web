@@ -60,13 +60,14 @@ describe("CyberGame Page", () => {
 
         expect(await screen.findByRole("heading", { name: "Cyber Game" })).toBeInTheDocument();
         expect(sessionSpy).not.toHaveBeenCalled();
+        expect(screen.queryByTestId("trendstore-os-shell")).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
         expect(mockNavigate).toHaveBeenCalledWith("/courses");
     });
 
-    it("should unlock and fetch session after entering a valid access code in the modal", async () => {
+    it("should unlock and render TrendStore OS shell after entering a valid access code in the modal", async () => {
         vi.spyOn(cyberGameApi, "fetchCyberGameAccessStatus").mockResolvedValue({
             gateEnabled: true,
             menuVisible: true,
@@ -91,12 +92,14 @@ describe("CyberGame Page", () => {
 
         await waitFor(() => {
             expect(sessionSpy).toHaveBeenCalledTimes(1);
-            expect(screen.getByText("09:00")).toBeInTheDocument();
+            expect(screen.getByTestId("trendstore-os-shell")).toBeInTheDocument();
+            expect(screen.getByText("TrendStore OS")).toBeInTheDocument();
+            expect(screen.getByLabelText("Virtual clock")).toHaveTextContent("09:00");
             expect(screen.getByText(/1 \/ 6/)).toBeInTheDocument();
         });
     });
 
-    it("should allow immediate access when feature flag access status is granted", async () => {
+    it("should allow immediate access and render OsShell apps when feature flag access status is granted", async () => {
         vi.spyOn(cyberGameApi, "fetchCyberGameAccessStatus").mockResolvedValue({
             gateEnabled: false,
             menuVisible: true,
@@ -114,16 +117,24 @@ describe("CyberGame Page", () => {
 
         await waitFor(() => {
             expect(sessionSpy).toHaveBeenCalledTimes(1);
-            expect(screen.getByText("11:45")).toBeInTheDocument();
+            expect(screen.getByTestId("trendstore-os-shell")).toBeInTheDocument();
+            expect(screen.getByLabelText("Virtual clock")).toHaveTextContent("11:45");
             expect(screen.getByText(/3 \/ 6/)).toBeInTheDocument();
         });
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        const launcher = screen.getByRole("navigation", {
+            name: "TrendStore OS Applications",
+        });
+        expect(launcher).toHaveTextContent("MailBox");
+        expect(launcher).toHaveTextContent("TeamChat");
+        expect(launcher).toHaveTextContent("SocialDash");
+        expect(launcher).toHaveTextContent("CloudDrive");
 
         fireEvent.click(screen.getByRole("button", { name: /Back to SafeWeb/i }));
         expect(mockNavigate).toHaveBeenCalledWith("/courses");
     });
 
-    it("should reset session when Reset button is clicked", async () => {
+    it("should reset session when Reset button is clicked inside OsShell", async () => {
         vi.spyOn(cyberGameApi, "fetchCyberGameAccessStatus").mockResolvedValue({
             gateEnabled: false,
             menuVisible: true,
@@ -145,13 +156,13 @@ describe("CyberGame Page", () => {
 
         renderWithProviders(<CyberGame />);
 
-        expect(await screen.findByText("13:30")).toBeInTheDocument();
+        expect(await screen.findByLabelText("Virtual clock")).toHaveTextContent("13:30");
 
         fireEvent.click(screen.getByRole("button", { name: "Reset" }));
 
         await waitFor(() => {
             expect(resetSpy).toHaveBeenCalledTimes(1);
-            expect(screen.getByText("09:00")).toBeInTheDocument();
+            expect(screen.getByLabelText("Virtual clock")).toHaveTextContent("09:00");
             expect(screen.getByText(/1 \/ 6/)).toBeInTheDocument();
         });
     });

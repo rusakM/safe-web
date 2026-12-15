@@ -1,0 +1,575 @@
+@use "@styles/colors.scss" as *;
+@use "@styles/breakpoints.scss" as *;
+@use "@styles/fonts.scss" as *;
+@use "@styles/mixins.scss" as *;
+
+.cloudDriveApp {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background-color: $dark-glass;
+    color: $white;
+    font-family: $lato, sans-serif;
+
+    @media (min-width: $desktop) {
+        flex-direction: row;
+    }
+}
+
+.driveSidebar {
+    display: flex;
+    flex-direction: column;
+    background-color: $grey;
+    border-bottom: 1px solid $grey-border;
+    flex-shrink: 0;
+    max-height: 240px;
+    overflow-y: auto;
+
+    @media (min-width: $desktop) {
+        width: 270px;
+        max-height: none;
+        border-bottom: none;
+        border-right: 1px solid $grey-border;
+    }
+}
+
+.sidebarSectionTitle {
+    padding: 10px 14px;
+    border-bottom: 1px solid $grey-border;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $glass80;
+}
+
+.folderList {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    overflow-x: auto;
+    border-bottom: 1px solid $grey-border;
+
+    @media (min-width: $desktop) {
+        flex-direction: column;
+        overflow-x: visible;
+    }
+}
+
+.folderButton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: $glass;
+    font-family: $lato, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: left;
+
+    @media (min-width: $desktop) {
+        width: 100%;
+    }
+
+    @include desktop-hover {
+        &:hover {
+            background-color: $glass6;
+        }
+    }
+}
+
+.folderButtonActive {
+    background-color: $violet-dark4;
+    border-color: $violet-border;
+    color: $white;
+}
+
+.alertTag {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: $red-button;
+    color: $white;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.fileList {
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.fileButton {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: $glass;
+    font-family: $lato, sans-serif;
+    text-align: left;
+    cursor: pointer;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: $glass6;
+        }
+    }
+}
+
+.fileButtonActive {
+    background-color: $violet-dark4;
+    border-color: $violet-border;
+    color: $white;
+}
+
+.fileTitle {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fileNameMono {
+    font-family: monospace;
+    font-size: 11px;
+    color: $glass60;
+    word-break: break-all;
+}
+
+.viewerPane {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 14px 16px;
+    gap: 14px;
+
+    @media (min-width: $desktop) {
+        padding: 20px 24px;
+    }
+}
+
+.docHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid $grey-border;
+}
+
+.docHeaderTop {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.docTitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: $white;
+}
+
+.docMetaName {
+    font-family: monospace;
+    font-size: 12px;
+    color: $links;
+}
+
+.docSummary {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: $glass80;
+}
+
+.downloadButton {
+    padding: 7px 12px;
+    border-radius: 6px;
+    background-color: $violet-dark;
+    border: 1px solid $violet-border;
+    color: $white;
+    font-family: $lato, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: $violet-light;
+        }
+    }
+}
+
+.pageNavBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: $grey;
+    border: 1px solid $grey-border;
+    flex-wrap: wrap;
+}
+
+.pageNavButton {
+    padding: 6px 12px;
+    border-radius: 6px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+    color: $white;
+    font-family: $lato, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+}
+
+.pageIndicator {
+    font-size: 13px;
+    font-weight: 700;
+    color: $glass;
+}
+
+.pageCard {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 10px;
+    background-color: $grey;
+    border: 1px solid $grey-border;
+
+    @media (min-width: $desktop) {
+        padding: 22px;
+    }
+}
+
+.pageTitle {
+    margin: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid $glass6;
+    font-size: 16px;
+    font-weight: 700;
+    color: $violet-border;
+}
+
+.blockHeading {
+    margin: 4px 0 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: $white;
+}
+
+.blockParagraph {
+    margin: 0;
+    font-size: 14px;
+    line-height: 22px;
+    color: $glass;
+}
+
+.blockList {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    line-height: 21px;
+    color: $glass;
+}
+
+.calloutBox {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background-color: $dark-glass;
+    border-left: 4px solid $links;
+}
+
+.calloutWarning {
+    border-left-color: $violet-border;
+}
+
+.calloutDanger {
+    border-left-color: $red-button;
+}
+
+.calloutTitle {
+    font-size: 13px;
+    font-weight: 700;
+    color: $white;
+}
+
+.calloutText {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: $glass;
+}
+
+.cipherSection {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cipherTitle {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: $white;
+}
+
+.tableScroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.cipherTable {
+    width: 100%;
+    max-width: 420px;
+    border-collapse: collapse;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+    text-align: center;
+    font-family: monospace;
+    font-size: 15px;
+
+    th,
+    td {
+        border: 1px solid $grey-border;
+        padding: 10px 12px;
+    }
+
+    th {
+        background-color: $violet-dark4;
+        color: $violet-border;
+        font-weight: 700;
+    }
+}
+
+.cipherLetterCell {
+    font-weight: 700;
+    color: $white;
+}
+
+.invoiceCard {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 8px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+}
+
+.invoiceTopRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.invoiceNumber {
+    font-size: 16px;
+    font-weight: 700;
+    color: $white;
+}
+
+.invoiceStatus {
+    padding: 3px 8px;
+    border-radius: 4px;
+    background-color: $correct-answer;
+    color: $white;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.invoiceGrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+
+    @media (min-width: $desktop) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.invoiceField {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.invoiceLabel {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: $glass60;
+}
+
+.invoiceValue {
+    font-size: 13px;
+    color: $white;
+    word-break: break-word;
+}
+
+.invoiceValueMono {
+    font-family: monospace;
+    font-size: 13px;
+    color: $links;
+    word-break: break-all;
+}
+
+.dataTable {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+    font-size: 12px;
+
+    th,
+    td {
+        border: 1px solid $grey-border;
+        padding: 8px 10px;
+        text-align: left;
+        vertical-align: top;
+    }
+
+    th {
+        background-color: $violet-dark4;
+        color: $white;
+        font-weight: 700;
+    }
+}
+
+.rawTextBlock {
+    margin: 0;
+    padding: 12px;
+    border-radius: 8px;
+    background-color: $black;
+    border: 1px solid $grey-border;
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 18px;
+    color: $glass;
+    overflow-x: auto;
+    white-space: pre;
+}
+
+.logsSection {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.logsControls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    @media (min-width: $desktop) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+.statusFilters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.filterButton {
+    padding: 6px 10px;
+    border-radius: 6px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+    color: $glass;
+    font-family: $lato, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.filterButtonActive {
+    background-color: $violet-dark;
+    border-color: $violet-border;
+    color: $white;
+}
+
+.logsSearchInput {
+    flex: 1;
+    min-width: 180px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+    color: $white;
+    font-family: $lato, sans-serif;
+    font-size: 12px;
+
+    &::placeholder {
+        color: $glass60;
+    }
+}
+
+.logsCount {
+    font-size: 12px;
+    color: $glass60;
+}
+
+.logsTableWrapper {
+    max-height: 360px;
+    overflow: auto;
+    border: 1px solid $grey-border;
+    border-radius: 8px;
+}
+
+.statusSuccess {
+    color: $correct-answer;
+    font-weight: 700;
+}
+
+.statusFailed {
+    color: $red-button-hover;
+    font-weight: 700;
+}
+
+.emptyState {
+    padding: 20px;
+    text-align: center;
+    color: $glass60;
+    font-size: 13px;
+}
