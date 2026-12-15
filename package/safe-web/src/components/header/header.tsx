@@ -9,9 +9,11 @@ import tolgeeConfig from "../../translations";
 import styles from "./header.module.scss";
 
 //components
+import CyberGameAccessModal from "../cyber-game-access-modal/cyber-game-access-modal";
 import DropdownMenu from "../dropdown-menu/dropdown-menu";
 import PrimaryButton from "../primary-button/primary-button";
 import SimulationModal from "../simulation-modal/simulation-modal";
+import { clearStoredCyberGameToken, fetchCyberGameAccessStatus } from "../../helpers/cyber-game.api";
 
 //icons
 import Logo from "../../assets/icons/logo.png";
@@ -39,6 +41,7 @@ import { capitalizeFirstLetter } from "../../helpers/shared.functions";
 
 enum MENU_ACTIONS {
     COURSE = "COURSE",
+    CYBER_GAME = "CYBER_GAME",
     MAIN_PAGE = "MAIN_PAGE",
     MATERIALS = "MATERIALS",
     ME = "ME",
@@ -60,6 +63,7 @@ const Header: React.FC = () => {
     const isLanguagesMenuHidden = useSelector(selectLanguagesMenuHidden);
     const isUserMenuHidden = useSelector(selectUserMenuHidden);
     const [isSimulationModalOpen, setIsSimulationModalOpen] = useState(false);
+    const [isCyberGameModalOpen, setIsCyberGameModalOpen] = useState(false);
 
     const languagesMenuRef = useRef<HTMLElement>(null);
     const headerMenuRef = useRef<HTMLElement>(null);
@@ -76,6 +80,26 @@ const Header: React.FC = () => {
         window.open(constantsUrls.Main.simulation, "_blank", "noopener,noreferrer");
         setIsSimulationModalOpen(false);
     }, []);
+    const handleCloseCyberGameModal = useCallback(() => {
+        setIsCyberGameModalOpen(false);
+    }, []);
+    const handleCyberGameAccessSuccess = useCallback(() => {
+        setIsCyberGameModalOpen(false);
+        navigate(constantsUrls.Main.cyberGame);
+    }, [navigate]);
+    const handleCyberGameClick = useCallback(async () => {
+        hideAllMenus();
+        try {
+            const status = await fetchCyberGameAccessStatus();
+            if (status.granted) {
+                navigate(constantsUrls.Main.cyberGame);
+                return;
+            }
+        } catch {
+            // Fall back to access modal when status check fails
+        }
+        setIsCyberGameModalOpen(true);
+    }, [hideAllMenus, navigate]);
     const saveSelectedLanguage = (language: IUser['userInterfaceLanguage']) => dispatch(userEditStart({ userInterfaceLanguage: language }));
     const signOutStart = () => dispatch(signOut());
 
@@ -118,6 +142,7 @@ const Header: React.FC = () => {
         [MENU_ACTIONS.COURSE, t("header.menu.course")],
         [MENU_ACTIONS.MATERIALS, t("header.menu.materials")],
         [MENU_ACTIONS.SIMULATOR, t("header.menu.simulator")],
+        [MENU_ACTIONS.CYBER_GAME, t("header.menu.cyber-game", "CYBER GAME")],
     ];
 
     const userMenuItems: [key: USER_MENU_ACTIONS, value: string][] = [
@@ -154,6 +179,9 @@ const Header: React.FC = () => {
                 hideAllMenus();
                 setIsSimulationModalOpen(true);
                 break;
+            case MENU_ACTIONS.CYBER_GAME:
+                void handleCyberGameClick();
+                break;
             default:
                 console.log(action);
                 break;
@@ -168,6 +196,7 @@ const Header: React.FC = () => {
             case USER_MENU_ACTIONS.LOGOUT:
                 signOutStart();
                 localStorage.removeItem("token");
+                clearStoredCyberGameToken();
                 break;
             default:
                 console.log(action);
@@ -262,11 +291,18 @@ const Header: React.FC = () => {
             }
             </div>
             {currentUser && (
-                <SimulationModal
-                    visible={isSimulationModalOpen}
-                    onClose={handleCloseSimulationModal}
-                    onConfirm={handleConfirmSimulation}
-                />
+                <>
+                    <SimulationModal
+                        visible={isSimulationModalOpen}
+                        onClose={handleCloseSimulationModal}
+                        onConfirm={handleConfirmSimulation}
+                    />
+                    <CyberGameAccessModal
+                        visible={isCyberGameModalOpen}
+                        onClose={handleCloseCyberGameModal}
+                        onSuccess={handleCyberGameAccessSuccess}
+                    />
+                </>
             )}
         </>
     );

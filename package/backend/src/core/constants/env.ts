@@ -51,3 +51,9 @@ export namespace Tolgee {
     export const TOLGEE_API_KEY: string = process.env.TOLGEE_API_KEY;
     export const TOLGEE_CATALOG: string = process.env.TOLGEE_CATALOG;
 }
+
+export namespace CyberGame {
+    export const ACCESS_GATE_ENABLED: boolean = (process.env.CYBER_GAME_ACCESS_GATE_ENABLED ?? 'true').toLowerCase() !== 'false';
+    export const ACCESS_CODE: string = process.env.CYBER_GAME_ACCESS_CODE || 'ABC123abc';
+    export const SHOW_MENU_BUTTON: boolean = (process.env.CYBER_GAME_SHOW_MENU_BUTTON ?? 'true').toLowerCase() !== 'false';
+}

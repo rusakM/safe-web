@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react';
 import App from '../src/App';
 import { renderWithProviders } from './test-utils';
 import { UserRoleEnum } from '../src/types/user';
+import * as cyberGameApi from '../src/helpers/cyber-game.api';
 
 describe('App Component', () => {
     it('should render LandingPage on root route "/" for unauthenticated user', () => {
@@ -139,6 +140,63 @@ describe('App Component', () => {
         expect(
             screen.getAllByRole('button', { name: 'Back to SafeWeb' }).length
         ).toBeGreaterThanOrEqual(1);
+        vi.restoreAllMocks();
+    });
+
+    it('should redirect unauthenticated users away from "/cyber-game" to "/"', () => {
+        renderWithProviders(
+            <Suspense fallback={<div>Loading...</div>}>
+                <App />
+            </Suspense>,
+            {
+                route: '/cyber-game',
+                preloadedState: {
+                    user: {
+                        currentUser: null,
+                        isLoading: false,
+                        error: null,
+                    } as any,
+                },
+            }
+        );
+
+        expect(screen.getByText('landing-page.header1')).toBeInTheDocument();
+    });
+
+    it('should render CyberGame page on "/cyber-game" for authenticated users', async () => {
+        const accessSpy = vi
+            .spyOn(cyberGameApi, 'fetchCyberGameAccessStatus')
+            .mockResolvedValue({
+                gateEnabled: true,
+                menuVisible: true,
+                granted: false,
+            });
+
+        renderWithProviders(
+            <Suspense fallback={<div>Loading...</div>}>
+                <App />
+            </Suspense>,
+            {
+                route: '/cyber-game',
+                preloadedState: {
+                    user: {
+                        currentUser: {
+                            _id: 'u1',
+                            email: 'user@safeweb.org',
+                            firstName: 'Anna',
+                            lastName: 'Nowak',
+                            role: UserRoleEnum.STUDENT,
+                            isEnabled: true,
+                        },
+                        isLoading: false,
+                        error: null,
+                    } as any,
+                },
+            }
+        );
+
+        expect(await screen.findByRole('heading', { name: 'Cyber Game' })).toBeInTheDocument();
+        expect(accessSpy).toHaveBeenCalledTimes(1);
         vi.restoreAllMocks();
     });
 });

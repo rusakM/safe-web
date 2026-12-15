@@ -31,7 +31,7 @@ Sentry.init({
 
 app.use(
     cors({
-        allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization'],
+        allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization', 'X-Cyber-Game-Token'],
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
         origin: (origin, cb) => {
             const { ALLOWED_ORIGINS } = ConstantsEnv.Main;

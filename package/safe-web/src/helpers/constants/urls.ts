@@ -35,6 +35,14 @@ export const Main = {
     materials: "/materials",
     myProfile: "/my-profile",
     simulation: "/simulation",
+    cyberGame: "/cyber-game",
+};
+
+export const CyberGame = {
+    access: "/api/cyber-game/access",
+    verifyAccess: "/api/cyber-game/access/verify",
+    session: "/api/cyber-game/session",
+    resetSession: "/api/cyber-game/session/reset",
 };
 
 export const Simulation = {

@@ -47,6 +47,12 @@ export namespace appRoute {
                 getPlayerCourse: `${servicesPrefix.api}/course/:courseId/stats`,
                 sendAnswer: `${servicesPrefix.api}/course/:courseId/answer`,
             },
+            cyberGame: {
+                access: `${servicesPrefix.api}/cyber-game/access`,
+                verifyAccess: `${servicesPrefix.api}/cyber-game/access/verify`,
+                session: `${servicesPrefix.api}/cyber-game/session`,
+                resetSession: `${servicesPrefix.api}/cyber-game/session/reset`,
+            },
             materials: {
                 get: `${servicesPrefix.api}/materials`,
             },
