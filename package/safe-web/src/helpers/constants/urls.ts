@@ -7,6 +7,7 @@ export const Footer = {
 };
 
 export const Course = {
+    cdnAssets: (courseNumber: number | string, filename: string) => `/cdn/assets/courses/${courseNumber}/${filename}`,
     get: (courseId: string) => `/api/course/${courseId}`,
     getAll: "/api/course/list",
     getPlayerCourse: (courseId: string) => `/api/course/${courseId}/stats`,
@@ -33,6 +34,28 @@ export const Main = {
     myProgress: "/my-progress",
     materials: "/materials",
     myProfile: "/my-profile",
+    simulation: "/simulation",
+    cyberGame: "/cyber-game",
+};
+
+export const CyberGame = {
+    access: "/api/cyber-game/access",
+    cdnAssets: (filename: string) => `/cdn/assets/cyber_game/${filename}`,
+    verifyAccess: "/api/cyber-game/access/verify",
+    session: "/api/cyber-game/session",
+    resetSession: "/api/cyber-game/session/reset",
+    stage1Passphrase: "/api/cyber-game/stage/1/passphrase",
+    stage1Mfa: "/api/cyber-game/stage/1/mfa",
+    stage2Action: "/api/cyber-game/stage/2/action",
+    stage3Correction: "/api/cyber-game/stage/3/correction",
+    stage4Report: "/api/cyber-game/stage/4/report",
+    stage5Incident: "/api/cyber-game/stage/5/incident",
+    stage6Command: "/api/cyber-game/stage/6/command",
+};
+
+export const Simulation = {
+    config: "/simulation/simulation-config.json",
+    defaultModule: "/simulation/Elena_ILE.html",
 };
 
 export const Materials = {

@@ -2,11 +2,28 @@
 @use "@styles/colors.scss";
 @use "@styles/fonts.scss";
 
-.questionContainer {
+.groupWrapper {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 28px;
     width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    box-sizing: border-box;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 36px;
+    }
+}
+
+.questionBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    box-sizing: border-box;
 
     @media (min-width: breakpoints.$desktop) {
         gap: 18px;
@@ -15,62 +32,180 @@
 
 .questionTitle {
     font-family: fonts.$lato, sans-serif;
-    font-size: 18px;
     font-weight: 600;
+    font-size: 18px;
     line-height: 24px;
     color: colors.$white;
     margin: 0;
 
     @media (min-width: breakpoints.$desktop) {
-        font-size: 24px;
+        font-size: 20px;
         line-height: 28px;
     }
 }
 
-.mediaContainer {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    margin: 8px 0;
-}
-
-.questionImage {
-    max-width: 100%;
-    max-height: 35vh;
-    height: auto;
-    object-fit: contain;
-    border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-}
-
-// Single choose (scale 1-10)
-.scaleGrid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
-    width: 100%;
+.contentHeading {
+    font-family: fonts.$playfair-display, serif;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 32px;
+    color: colors.$white;
+    margin: 0;
 
     @media (min-width: breakpoints.$desktop) {
-        grid-template-columns: repeat(10, 1fr);
-        gap: 24px;
+        font-size: 32px;
+        line-height: 40px;
     }
 }
 
-// Options grid for 1 z 4 / multi choose / true-false
-.optionsGrid {
+.questionDescription {
+    font-family: fonts.$lato, sans-serif;
+    font-size: 15px;
+    line-height: 22px;
+    color: rgba(255, 255, 255, 0.85);
+    margin: 0;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 18px;
+        line-height: 26px;
+    }
+}
+
+// Single choose (skala 1-10)
+.scaleGrid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px 5px;
     width: 100%;
 
     @media (min-width: breakpoints.$desktop) {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(10, minmax(0, 1fr));
         gap: 20px;
     }
 }
 
-// Fit tiles (large tiles layout)
+// Multi choose (4 przyciski: 2x2 mobile, 1x4 desktop)
+.multiGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+
+    button {
+        font-size: 12px;
+        line-height: 16px;
+        padding: 10px 8px;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    @media (min-width: breakpoints.$desktop) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 24px;
+
+        button {
+            font-size: 16px;
+            line-height: 22px;
+            padding: 18px 16px;
+        }
+    }
+}
+
+// Select correct answer & True-false (wiersz desktop: tekst po lewej, 2 przyciski po prawej)
+.binaryRow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 0;
+    box-sizing: border-box;
+
+    @media (min-width: breakpoints.$desktop) {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0;
+        gap: 40px;
+    }
+}
+
+.binaryTextContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    width: 100%;
+
+    @media (min-width: breakpoints.$desktop) {
+        align-items: flex-start;
+        text-align: left;
+        flex: 1;
+    }
+}
+
+.binaryButtonsWrapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 360px;
+
+    @media (min-width: breakpoints.$desktop) {
+        grid-template-columns: repeat(2, 224px);
+        gap: 24px;
+        width: auto;
+        flex-shrink: 0;
+    }
+}
+
+.selectCorrectButtonsWrapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+
+    @media (min-width: breakpoints.$desktop) {
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        width: 52%;
+        min-width: 520px;
+        max-width: 600px;
+        flex-shrink: 0;
+        align-items: stretch;
+    }
+}
+
+.selectCorrectButton {
+    font-size: 14px;
+    line-height: 19px;
+    padding: 14px 12px;
+    text-transform: none;
+    height: 100%;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 16px;
+        line-height: 22px;
+        padding: 18px 20px;
+        text-transform: none;
+        height: 100%;
+    }
+}
+
+.binaryImage {
+    width: 100%;
+    max-width: 360px;
+    max-height: 180px;
+    border-radius: 10px;
+    object-fit: cover;
+    margin-bottom: 8px;
+}
+
+// Fit tiles (siatka kafelków)
 .tilesGrid {
     display: flex;
     flex-direction: column;
@@ -81,5 +216,206 @@
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 24px;
+    }
+}
+
+.tilesGridSix {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+
+    @media (min-width: breakpoints.$desktop) {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+    }
+}
+
+.summaryTilesGrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    width: 100%;
+
+    @media (min-width: breakpoints.$desktop) {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 30px 20px;
+        width: 100%;
+    }
+}
+
+.summaryTileButton {
+    min-height: 80px;
+    border-radius: 6px;
+
+    @media (min-width: breakpoints.$desktop) {
+        min-height: 260px;
+        aspect-ratio: 1 / 1;
+        border-radius: 12px;
+    }
+}
+
+.tilePending {
+    border-color: colors.$violet-border !important;
+    box-shadow: 0 0 16px rgba(168, 136, 255, 0.6);
+    transform: scale(1.02);
+}
+
+// Content Text (z lub bez zdjęć)
+.textOnlyWrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    box-sizing: border-box;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 32px;
+    }
+}
+
+.textWithPicturesContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    box-sizing: border-box;
+
+    @media (min-width: breakpoints.$desktop) {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 48px;
+        align-items: start;
+    }
+}
+
+.textContentCol {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+}
+
+.picturesCol {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+}
+
+.contentCardImage {
+    width: 100%;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+// Content Video
+.videoWrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+.videoContainer {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 16px;
+    overflow: hidden;
+    background-color: #0b0716;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.videoElement {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.playButton {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    border: 2px solid colors.$white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    transition: transform 0.2s ease, background 0.2s ease;
+    padding: 0;
+
+    &:hover {
+        transform: translate(-50%, -50%) scale(1.08);
+        background: colors.$white;
+    }
+
+    &:active {
+        transform: translate(-50%, -50%) scale(0.96);
+    }
+
+    @media (min-width: breakpoints.$desktop) {
+        width: 80px;
+        height: 80px;
+    }
+}
+
+.playTriangle {
+    width: 0;
+    height: 0;
+    border-top: 12px solid transparent;
+    border-bottom: 12px solid transparent;
+    border-left: 20px solid colors.$violet-dark;
+    margin-left: 4px;
+
+    @media (min-width: breakpoints.$desktop) {
+        border-top: 15px solid transparent;
+        border-bottom: 15px solid transparent;
+        border-left: 26px solid colors.$violet-dark;
+        margin-left: 5px;
+    }
+}
+
+.pauseIcon {
+    display: flex;
+    gap: 6px;
+
+    span {
+        display: block;
+        width: 6px;
+        height: 24px;
+        background-color: colors.$violet-dark;
+        border-radius: 2px;
+    }
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 8px;
+
+        span {
+            width: 8px;
+            height: 30px;
+        }
     }
 }

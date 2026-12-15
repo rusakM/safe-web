@@ -84,6 +84,12 @@ const Materials: React.FC = () => {
 		navigate(`/course/${targetId}`);
 	};
 
+	const handleShowResults = (courseNumber: number) => {
+		const courseItem = coursesList?.find((item) => item.courseNumber === courseNumber);
+		const targetId = courseItem?._id || courseNumber;
+		navigate(`/course-summary/${targetId}`);
+	};
+
 	const getCourseStatus = (courseNumber: number): TCourseStatus => {
 		const courseItem = coursesList?.find((item) => item.courseNumber === courseNumber);
 		const stat = courseStats?.find(
@@ -124,6 +130,7 @@ const Materials: React.FC = () => {
 							description={t(`landing-page.carousel.${course.name}.description`)}
 							picture={course.img}
 							start={() => handleStartCourse(course.courseNumber)}
+							showResults={() => handleShowResults(course.courseNumber)}
 							status={getCourseStatus(course.courseNumber)}
 						/>
 					))

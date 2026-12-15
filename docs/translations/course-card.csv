@@ -1,0 +1,7 @@
+key,en
+course.status.not-started,"Not started"
+course.status.pending,"In progress"
+course.status.completed,"Completed"
+course.buttons.start,"Start"
+course.buttons.restart,"Start again"
+course.buttons.show.results,"Show results"

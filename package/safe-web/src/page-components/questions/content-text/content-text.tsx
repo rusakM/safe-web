@@ -1,35 +1,77 @@
 import React from "react";
 import { useTranslate } from "@tolgee/react";
 import type { IQuestionComponentProps } from "../questions.types";
-import styles from "./content-text.module.scss";
+import type { IIndexedQuestion } from "../../../types/course";
+import { resolveCourseMediaUrl } from "../../../helpers/course-media";
+import styles from "../questions.module.scss";
 
-const ContentText: React.FC<IQuestionComponentProps> = ({ question }) => {
+const ContentText: React.FC<IQuestionComponentProps> = ({ group, question }) => {
     const { t } = useTranslate();
-    const textToDisplay = question.description || question.question || "";
-    const mediaList = question.media || [];
-    const hasMedia = mediaList.length > 0;
+    const items: IIndexedQuestion[] =
+        group?.items || (question ? [{ ...question, questionIndex: question.questionNumber ?? 0 }] : []);
+
+    const hasPhotos = items.some((item) =>
+        item.media?.some(
+            (m) =>
+                m.type === "PHOTO" ||
+                m.type?.toString() === "PHOTO" ||
+                Boolean(m.url)
+        )
+    );
+
+    const allPhotos = items.flatMap((item) =>
+        (item.media || []).filter(
+            (m) =>
+                m.type === "PHOTO" ||
+                m.type?.toString() === "PHOTO" ||
+                Boolean(m.url)
+        )
+    );
+
+    if (!hasPhotos) {
+        return (
+            <div className={styles.textOnlyWrapper}>
+                {items.map((item, idx) => (
+                    <article key={`content-text-${item.questionIndex ?? idx}`} className={styles.questionBlock}>
+                        {item.question && (
+                            <h2 className={styles.contentHeading}>{t(item.question)}</h2>
+                        )}
+                        {item.description && (
+                            <p className={styles.questionDescription}>{t(item.description)}</p>
+                        )}
+                    </article>
+                ))}
+            </div>
+        );
+    }
 
     return (
-        <div className={`${styles.container} ${hasMedia ? styles.hasMedia : ""}`}>
-            {hasMedia && (
-                <div className={styles.mediaSection}>
-                    {mediaList.map((item, index) => (
-                        <div key={`media-${index}`} className={styles.mediaItem}>
-                            {item.url && (
-                                <img
-                                    src={item.url}
-                                    alt={item.name || `Slide Media ${index + 1}`}
-                                    className={styles.image}
-                                />
-                            )}
-                        </div>
-                    ))}
-                </div>
-            )}
-            <div className={styles.textSection}>
-                <p className={styles.textContent}>
-                    {t(textToDisplay)}
-                </p>
+        <div className={styles.textWithPicturesContainer}>
+            <div className={styles.textContentCol}>
+                {items.map((item, idx) => (
+                    <article key={`content-text-col-${item.questionIndex ?? idx}`} className={styles.questionBlock}>
+                        {item.question && (
+                            <h2 className={styles.contentHeading}>{t(item.question)}</h2>
+                        )}
+                        {item.description && (
+                            <p className={styles.questionDescription}>{t(item.description)}</p>
+                        )}
+                    </article>
+                ))}
+            </div>
+
+            <div className={styles.picturesCol}>
+                {allPhotos.map((photo, pIdx) => {
+                    const resolvedSrc = resolveCourseMediaUrl(photo);
+                    return (
+                        <img
+                            key={`content-photo-${pIdx}`}
+                            src={resolvedSrc}
+                            alt={photo.name || `Card illustration ${pIdx + 1}`}
+                            className={styles.contentCardImage}
+                        />
+                    );
+                })}
             </div>
         </div>
     );

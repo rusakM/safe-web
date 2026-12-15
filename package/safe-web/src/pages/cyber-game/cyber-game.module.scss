@@ -1,0 +1,166 @@
+@use "@styles/breakpoints.scss";
+@use "@styles/colors.scss";
+@use "@styles/fonts.scss";
+@use "@styles/mixins.scss";
+
+.cyberGamePage {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: breakpoints.$max-height;
+    background-color: colors.$dark-glass;
+    overflow: hidden;
+}
+
+.topBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 12px;
+    background-color: colors.$grey;
+    border-bottom: 1px solid colors.$grey-border;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+
+    @media (min-width: breakpoints.$desktop) {
+        height: 56px;
+        padding: 0 28px;
+        flex-wrap: nowrap;
+    }
+}
+
+.backButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid colors.$grey-border;
+    border-radius: 20px;
+    padding: 6px 12px;
+    cursor: pointer;
+    color: colors.$glass;
+    font-family: fonts.$lato, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 0.2s ease;
+
+    @include mixins.desktop-hover {
+        &:hover {
+            background-color: colors.$glass6;
+        }
+    }
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 15px;
+        padding: 8px 18px;
+    }
+}
+
+.backIcon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.statusControls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 16px;
+    }
+}
+
+.statusBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background-color: colors.$dark-glass;
+    border: 1px solid colors.$grey-border;
+    color: colors.$white;
+    font-family: fonts.$lato, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 14px;
+        padding: 6px 14px;
+    }
+}
+
+.workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+.stageCard {
+    width: 100%;
+    max-width: 640px;
+    background-color: colors.$grey;
+    border: 1px solid colors.$grey-border;
+    border-radius: 10px;
+    padding: 28px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    box-shadow: 0 0 15px 7px rgba(colors.$black, 0.5);
+    box-sizing: border-box;
+
+    @media (min-width: breakpoints.$desktop) {
+        padding: 40px 36px;
+    }
+}
+
+.stageTitle {
+    @include mixins.conditionalFont();
+    font-size: 24px;
+    line-height: 32px;
+    color: colors.$white;
+    margin: 0;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 30px;
+        line-height: 38px;
+    }
+}
+
+.stageSubtitle {
+    font-family: fonts.$lato, sans-serif;
+    font-size: 15px;
+    line-height: 24px;
+    color: colors.$glass;
+    margin: 0;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 16px;
+    }
+}
+
+.errorActions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+
+    @media (min-width: breakpoints.$desktop) {
+        flex-direction: row;
+        justify-content: center;
+        gap: 16px;
+        width: auto;
+    }
+}

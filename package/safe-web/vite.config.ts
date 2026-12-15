@@ -18,6 +18,11 @@ export default defineConfig({
                 changeOrigin: true,
                 rewrite: (path) => path.replace(/^\/cdn/, "/cdn/")
             },
+            "^/simulation/.+": {
+                target: "http://localhost",
+                changeOrigin: true,
+                rewrite: (p) => p.replace(/^\/simulation\//, "/cdn/simulation/")
+            },
         },
     },
     plugins: [react()],

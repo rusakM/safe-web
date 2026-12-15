@@ -20,6 +20,8 @@ const Materials = lazy(() => import("./pages/materials/materials"));
 const Courses = lazy(() => import("./pages/courses/courses"));
 const CourseSummary = lazy(() => import("./pages/course-summary/course-summary"));
 const Course = lazy(() => import("./pages/course/course"));
+const Simulation = lazy(() => import("./pages/simulation/simulation"));
+const CyberGame = lazy(() => import("./pages/cyber-game/cyber-game"));
 
 function App() {
     const tolgee = useTolgee(["language"]);
@@ -67,6 +69,16 @@ function App() {
                         ? <Course/>
                         : <Navigate to={constantsUrls.LandingPage.main} replace={true} />}
                         path={constantsUrls.Main.activeCourse}
+                    />
+                    <Route element={checkCurrentUser(currentUser)
+                        ? <Simulation />
+                        : <Navigate to={constantsUrls.LandingPage.main} replace={true} />}
+                        path={constantsUrls.Main.simulation}
+                    />
+                    <Route element={checkCurrentUser(currentUser)
+                        ? <CyberGame />
+                        : <Navigate to={constantsUrls.LandingPage.main} replace={true} />}
+                        path={constantsUrls.Main.cyberGame}
                     />
                 </Routes>
             </RootContainer>

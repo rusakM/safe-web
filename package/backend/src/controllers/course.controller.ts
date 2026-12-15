@@ -48,16 +48,23 @@ async function sendAnswer(req: Request, res: Response) {
     const requestTime = req.params.requestTime?.toString();
     if (!courseId) return appResponse.prepareErrorResponse(res, ErrorsAdapter.Global.createError(ErrorsAdapter.Global.ErrorsEnum.ASSET_NOT_FOUND));
     const { moduleId, playerCourseId, questionId, response } = req.body as playerCourseService.Model.ProcessAnswerDTO;
-    const answer = await playerCourseService.Helpers.processAnswer({
-        courseId,
-        moduleId,
-        playerCourseId,
-        playerId: userId,
-        questionId,
-        respondAt: requestTime ?? new Date().toISOString(),
-        response,
-    });
-    return appResponse.prepareJsonResponse(res, answer);
+    try {
+        const answer = await playerCourseService.Helpers.processAnswer({
+            courseId,
+            moduleId,
+            playerCourseId,
+            playerId: userId,
+            questionId,
+            respondAt: requestTime ?? new Date().toISOString(),
+            response,
+        });
+        return appResponse.prepareJsonResponse(res, answer);
+    } catch (error) {
+        if (error instanceof ErrorsAdapter.ApiError) {
+            return appResponse.prepareErrorResponse(res, error);
+        }
+        throw error;
+    }
 }
 
 export default function setup(router: Router) {

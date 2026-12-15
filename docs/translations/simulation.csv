@@ -1,0 +1,10 @@
+key,en
+simulation.modal.title,"Ready to explore the simulation?"
+simulation.modal.description.1,"You're about to enter an interactive simulation where you can explore real-life cybersecurity challenges and discover how your decisions influence their outcomes."
+simulation.modal.description.2,"The simulation will open in a new browser tab. You can return to the SafeWeb platform at any time."
+simulation.modal.buttons.start,"Start simulation"
+simulation.modal.buttons.cancel,"Cancel"
+simulation.bar.back,"Back to SafeWeb"
+simulation.iframe.title,"Interactive Simulation"
+simulation.error.unavailable,"The simulation is temporarily unavailable. Please try again later or return to the SafeWeb platform."
+simulation.error.buttons.retry,"Try again"

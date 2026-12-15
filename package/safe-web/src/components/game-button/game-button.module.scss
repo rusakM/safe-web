@@ -28,13 +28,15 @@
 
 // Sizes / Types (Mobile-First base, Desktop in Media Queries)
 .scale {
-    width: 68px;
+    width: 100%;
+    max-width: 68px;
     height: 44px;
     font-size: 20px;
     border-radius: 4px;
 
     @media (min-width: breakpoints.$desktop) {
         width: 100px;
+        max-width: 100px;
         height: 60px;
         font-size: 24px;
     }

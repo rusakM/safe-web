@@ -4,19 +4,24 @@ import { Helper } from '../shared/defs';
 import { SchemasGlobal } from '.';
 import { ConstantsCourse } from '../core/constants';
 
-interface IQuestionMedia {
+export interface IMedia {
+    data?: string;
     name?: string;
-    url?: string;
     type?: ConstantsCourse.Question.QUESTION_MEDIA_TYPES_ENUM;
+    url?: string;
 }
+
+export type IQuestionMedia = IMedia;
 
 export interface IQuestion {
     answers?: string[];
     correctAnswer?: string;
-    correctAnswerIndex?: number;
+    correctAnswerIndex?: number | null;
+    courseNumber?: number;
     description?: string;
+    gameStage?: ConstantsCourse.Game.STAGE_ENUM;
     maxPoints?: number;
-    media?: IQuestionMedia[];
+    media?: IMedia[];
     question?: string;
     questionNumber?: number;
     type?: ConstantsCourse.Question.TYPES_ENUM;
@@ -70,6 +75,9 @@ const CourseSchema = new Schema<IDBCourse>(
                             type: Number,
                             min: 0,
                         },
+                        courseNumber: {
+                            type: Number,
+                        },
                         description: String,
                         maxPoints: {
                             type: Number,
@@ -79,6 +87,17 @@ const CourseSchema = new Schema<IDBCourse>(
                             type: String,
                             enum: Object.values(ConstantsCourse.Game.STAGE_ENUM),
                         },
+                        media: [
+                            {
+                                type: {
+                                    type: String,
+                                    enum: Object.keys(ConstantsCourse.Question.QUESTION_MEDIA_TYPES_ENUM),
+                                },
+                                data: { type: String },
+                                url: { type: String },
+                                name: { type: String },
+                            },
+                        ],
                         question: String,
                         questionNumber: {
                             type: Number,
@@ -86,7 +105,7 @@ const CourseSchema = new Schema<IDBCourse>(
                         },
                         type: {
                             type: String,
-                            enum: Object.keys(ConstantsCourse.Game.STAGE_ENUM),
+                            enum: Object.keys(ConstantsCourse.Question.TYPES_ENUM),
                         },
                     },
                 ],

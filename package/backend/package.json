@@ -11,13 +11,15 @@
     "init": "npm install",
     "lint": "eslint ./**/*.ts --quiet",
     "refresh": "rm -rf ./node_modules ./dist ./package-lock.json && npm install",
-    "start": "npm run lint && npm run debug"
+    "start": "npm run lint && npm run debug",
+    "test": "vitest run"
   },
   "author": "Mateusz Rusak",
   "license": "ISC",
   "dependencies": {
     "@sentry/node": "^10.47.0",
     "@sentry/profiling-node": "^10.47.0",
+    "@types/qrcode": "^1.5.6",
     "cors": "^2.8.6",
     "countries-and-timezones": "^3.8.0",
     "cross-spawn": "^7.0.6",
@@ -36,6 +38,7 @@
     "node-cron": "^4.2.1",
     "nodemailer": "^8.0.4",
     "nodemon": "^3.1.14",
+    "qrcode": "^1.5.4",
     "redis": "^5.11.0",
     "uuid": "^13.0.0"
   },
@@ -53,6 +56,7 @@
     "cross-env": "^10.1.0",
     "globals": "^17.5.0",
     "tsx": "^4.21.0",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.2",
+    "vitest": "^5.0.5"
   }
 }

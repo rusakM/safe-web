@@ -239,3 +239,46 @@ export namespace Services {
         });
     }
 }
+
+export namespace CyberGame {
+    export enum ErrorsEnum {
+        INVALID_ACCESS_CODE,
+        ACCESS_REQUIRED,
+        SESSION_NOT_FOUND,
+        INVALID_STAGE,
+    }
+
+    export const Errors: { [key: string]: IError } = {
+        [ErrorsEnum.INVALID_ACCESS_CODE]: {
+            name: ErrorsEnum[ErrorsEnum.INVALID_ACCESS_CODE],
+            httpCode: 403,
+            message: 'Invalid access code. Please try again.',
+            type: ErrorTypesEnum[ErrorTypesEnum.Error],
+        },
+        [ErrorsEnum.ACCESS_REQUIRED]: {
+            name: ErrorsEnum[ErrorsEnum.ACCESS_REQUIRED],
+            httpCode: 403,
+            message: 'Cyber Game access code verification required.',
+            type: ErrorTypesEnum[ErrorTypesEnum.Error],
+        },
+        [ErrorsEnum.SESSION_NOT_FOUND]: {
+            name: ErrorsEnum[ErrorsEnum.SESSION_NOT_FOUND],
+            httpCode: 404,
+            message: 'Cyber Game session not found.',
+            type: ErrorTypesEnum[ErrorTypesEnum.Error],
+        },
+        [ErrorsEnum.INVALID_STAGE]: {
+            name: ErrorsEnum[ErrorsEnum.INVALID_STAGE],
+            httpCode: 400,
+            message: 'Invalid game stage.',
+            type: ErrorTypesEnum[ErrorTypesEnum.Error],
+        },
+    };
+
+    export function createError(errorsEnum: ErrorsEnum, data?: Record<string, unknown>) {
+        return new ApiError({
+            ...Errors[errorsEnum],
+            ...(data && { data }),
+        });
+    }
+}

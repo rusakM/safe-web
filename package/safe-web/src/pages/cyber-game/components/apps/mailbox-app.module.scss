@@ -1,0 +1,297 @@
+@use "@styles/colors.scss" as *;
+@use "@styles/breakpoints.scss" as *;
+@use "@styles/fonts.scss" as *;
+@use "@styles/mixins.scss" as *;
+
+.mailboxApp {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background-color: $dark-glass;
+    color: $white;
+    font-family: $lato, sans-serif;
+
+    @media (min-width: $desktop) {
+        flex-direction: row;
+    }
+}
+
+.emailListPane {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid $grey-border;
+    background-color: $grey;
+    max-height: 220px;
+    overflow-y: auto;
+    flex-shrink: 0;
+
+    @media (min-width: $desktop) {
+        width: 280px;
+        max-height: none;
+        border-bottom: none;
+        border-right: 1px solid $grey-border;
+    }
+}
+
+.paneHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid $grey-border;
+    font-size: 13px;
+    font-weight: 700;
+    color: $glass;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.countChip {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: $glass6;
+    border: 1px solid $grey-border;
+    font-size: 11px;
+    color: $glass;
+}
+
+.emailList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.emailListItem {
+    border-bottom: 1px solid $glass6;
+}
+
+.emailRowButton {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 12px 14px;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-left: 3px solid transparent;
+    color: $white;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: $glass6;
+        }
+    }
+}
+
+.emailRowActive {
+    background-color: $violet-dark4;
+    border-left-color: $violet-border;
+}
+
+.emailRowTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.senderName {
+    font-size: 13px;
+    font-weight: 700;
+    color: $white;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.timestamp {
+    font-size: 11px;
+    color: $glass60;
+    flex-shrink: 0;
+}
+
+.emailSubjectPreview {
+    font-size: 12px;
+    color: $glass;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.badgeRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.urgentBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: $red-button;
+    color: $white;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.unreadDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: $violet-border;
+    flex-shrink: 0;
+}
+
+.readerPane {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    @media (min-width: $desktop) {
+        padding: 22px 24px;
+    }
+}
+
+.readerHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid $grey-border;
+}
+
+.readerTitleRow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.readerSubject {
+    margin: 0;
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 700;
+    color: $white;
+
+    @media (min-width: $desktop) {
+        font-size: 19px;
+        line-height: 26px;
+    }
+}
+
+.metaGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: $glass;
+}
+
+.metaLine {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.metaLabel {
+    color: $glass60;
+    font-weight: 700;
+}
+
+.monoAddress {
+    font-family: monospace;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: $grey;
+    border: 1px solid $grey-border;
+    color: $white;
+    word-break: break-all;
+}
+
+.bodySection {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bodyParagraph {
+    margin: 0;
+    font-size: 14px;
+    line-height: 22px;
+    color: $glass;
+    white-space: pre-wrap;
+}
+
+.attachmentsBox {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background-color: $grey;
+    border: 1px solid $grey-border;
+}
+
+.attachmentsTitle {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $glass80;
+}
+
+.attachmentsList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.attachmentButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background-color: $dark-glass;
+    border: 1px solid $violet-border;
+    color: $white;
+    font-family: $lato, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: $violet-dark;
+        }
+    }
+}
+
+.emptyState {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 24px;
+    color: $glass60;
+    text-align: center;
+    font-size: 14px;
+}

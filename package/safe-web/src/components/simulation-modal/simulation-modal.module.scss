@@ -1,0 +1,71 @@
+@use "@styles/breakpoints.scss";
+@use "@styles/colors.scss";
+@use "@styles/fonts.scss";
+@use "@styles/mixins.scss";
+
+.modalBox {
+    max-width: 560px;
+    padding: 36px 24px 28px;
+    width: 100%;
+
+    @media (min-width: breakpoints.$desktop) {
+        padding: 44px 40px 36px;
+    }
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    width: 100%;
+}
+
+.title {
+    @include mixins.conditionalFont();
+    font-size: 24px;
+    line-height: 32px;
+    color: colors.$white;
+    margin: 0;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 30px;
+        line-height: 38px;
+    }
+}
+
+.description {
+    font-family: fonts.$lato, sans-serif;
+    font-size: 15px;
+    line-height: 24px;
+    color: colors.$glass;
+    margin: 0;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 16px;
+    }
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    margin-top: 12px;
+
+    @media (min-width: breakpoints.$desktop) {
+        flex-direction: row;
+        justify-content: center;
+        gap: 16px;
+        width: auto;
+    }
+}
+
+.actionButton {
+    width: 100%;
+
+    @media (min-width: breakpoints.$desktop) {
+        width: auto;
+    }
+}

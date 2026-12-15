@@ -1,6 +1,7 @@
 import { dbConnector } from '../core';
 
 import * as model from '../models/PlayerCourse';
+import { IQuestion } from '../models/Course';
 import { Logger } from './logger.service';
 export import Model = model;
 import { courseService } from '.';
@@ -17,49 +18,165 @@ class dbConnectorPlayerCourse extends dbConnector<Model.IDBPlayerCourse, Model.I
 
 export const DB = new dbConnectorPlayerCourse();
 
-const contentQuestionChecker = () => true;
-const basicQuestionChecker = (answer: string, correctAnswer: string) => answer === correctAnswer;
+type QuestionChecker = (answer: string, correctAnswer: string, question?: IQuestion) => boolean;
 
-const checkAnswersFunctions: { [key in ConstantsCourse.Question.TYPES_ENUM]: (answer: string, correctAnswer: string) => boolean } = {
-    [ConstantsCourse.Question.TYPES_ENUM.CONTENT_TEXT]: contentQuestionChecker,
-    [ConstantsCourse.Question.TYPES_ENUM.CONTENT_VIDEO]: contentQuestionChecker,
-    [ConstantsCourse.Question.TYPES_ENUM.FIT_TILES]: (answer: string, correctAnswer: string) => {
-        if (answer?.length !== correctAnswer?.length) return false;
-        const ansArr = JSON.parse(answer) as Array<Array<number>>;
-        const corrAnsArr = JSON.parse(correctAnswer) as Array<Array<number>>;
-        const normalizeAnswers = (answers: Array<Array<number>>): Array<Array<number>> => {
-            return answers.map((pair) => [...pair].sort((a, b) => a - b));
+const contentQuestionChecker: QuestionChecker = () => true;
+
+const singleChooseChecker: QuestionChecker = (answer: string, correctAnswer: string, question?: IQuestion) => {
+    if (!answer && answer !== '') return false;
+    if (answer === correctAnswer) return true;
+
+    const num = Number(answer);
+    if (!isNaN(num)) {
+        // 1-based index
+        if (question?.answers && question.answers[num - 1] === correctAnswer) return true;
+        if (question?.correctAnswerIndex != null && num - 1 === question.correctAnswerIndex) return true;
+
+        // 0-based index
+        if (question?.answers && question.answers[num] === correctAnswer) return true;
+        if (question?.correctAnswerIndex != null && num === question.correctAnswerIndex) return true;
+    }
+
+    if (question?.correctAnswerIndex != null && question?.answers) {
+        if (question.answers[question.correctAnswerIndex] === answer) return true;
+    }
+
+    return false;
+};
+
+const selectCorrectAnswerChecker: QuestionChecker = (answer: string, correctAnswer: string, question?: IQuestion) => {
+    if (!answer && answer !== '') return false;
+    if (answer === correctAnswer) return true;
+
+    const num = Number(answer);
+    if (!isNaN(num)) {
+        // 0-based index
+        if (question?.answers && question.answers[num] === correctAnswer) return true;
+        if (question?.correctAnswerIndex != null && num === question.correctAnswerIndex) return true;
+
+        // 1-based index
+        if (question?.answers && question.answers[num - 1] === correctAnswer) return true;
+        if (question?.correctAnswerIndex != null && num - 1 === question.correctAnswerIndex) return true;
+    }
+
+    if (question?.correctAnswerIndex != null && question?.answers) {
+        if (question.answers[question.correctAnswerIndex] === answer) return true;
+    }
+
+    return false;
+};
+
+const trueFalseChecker: QuestionChecker = (answer: string, correctAnswer: string) => {
+    if (!answer && answer !== '') return false;
+    const ansLower = answer.trim().toLowerCase();
+    const corrLower = (correctAnswer ?? '').trim().toLowerCase();
+
+    if (ansLower === corrLower) return true;
+
+    const isAnsTrue = ansLower === 'prawda' || ansLower === 'true';
+    const isCorrTrue = corrLower === 'prawda' || corrLower === 'true';
+    if (isAnsTrue && isCorrTrue) return true;
+
+    const isAnsFalse = ansLower === 'fałsz' || ansLower === 'falsz' || ansLower === 'false';
+    const isCorrFalse = corrLower === 'fałsz' || corrLower === 'falsz' || corrLower === 'false';
+    if (isAnsFalse && isCorrFalse) return true;
+
+    return false;
+};
+
+const multiChooseChecker: QuestionChecker = (answer: string, correctAnswer: string, question?: IQuestion) => {
+    try {
+        if (!answer || !correctAnswer) return false;
+        const parsedAns: unknown = JSON.parse(answer);
+        const parsedCorr: unknown = JSON.parse(correctAnswer);
+
+        if (!Array.isArray(parsedAns) || !Array.isArray(parsedCorr)) return false;
+        if (parsedAns.length === 0 || parsedCorr.length === 0) return false;
+        if (parsedAns.length !== parsedCorr.length) return false;
+
+        const normalizeIndices = (items: unknown[]): number[] => {
+            return items.map((item: unknown) => {
+                if (typeof item === 'number') return item;
+                if (typeof item === 'string') {
+                    const asNum = Number(item);
+                    if (!isNaN(asNum) && asNum.toString() === item.trim()) {
+                        return asNum;
+                    }
+                    if (question?.answers) {
+                        const idx = question.answers.indexOf(item);
+                        if (idx !== -1) return idx;
+                    }
+                }
+                return -1;
+            });
         };
 
-        const normalizedUser = normalizeAnswers(ansArr);
-        const normalizedCorrect = normalizeAnswers(corrAnsArr);
+        const normalizedUser = normalizeIndices(parsedAns);
+        const normalizedCorr = normalizeIndices(parsedCorr);
 
-        const sortPairs = (pairs: Array<Array<number>>): Array<Array<number>> => {
-            return pairs.sort((a, b) => {
+        const userSet = new Set(normalizedUser);
+        const corrSet = new Set(normalizedCorr);
+
+        if (userSet.has(-1) || corrSet.has(-1)) return false;
+        if (userSet.size !== corrSet.size) return false;
+
+        for (const item of userSet) {
+            if (!corrSet.has(item)) return false;
+        }
+
+        return true;
+    } catch {
+        return false;
+    }
+};
+
+const fitTilesChecker: QuestionChecker = (answer: string, correctAnswer: string) => {
+    try {
+        if (!answer || !correctAnswer) return false;
+        const ansArr: unknown = JSON.parse(answer);
+        const corrAnsArr: unknown = JSON.parse(correctAnswer);
+
+        if (!Array.isArray(ansArr) || !Array.isArray(corrAnsArr)) return false;
+        if (ansArr.length !== corrAnsArr.length) return false;
+
+        const normalizeAnswers = (answers: unknown[]): number[][] => {
+            return answers.map((pair: unknown) => {
+                if (!Array.isArray(pair) || pair.length !== 2) {
+                    throw new Error('Invalid pair format');
+                }
+                const a = Number(pair[0]);
+                const b = Number(pair[1]);
+                if (isNaN(a) || isNaN(b)) {
+                    throw new Error('Invalid pair values');
+                }
+                return [Math.min(a, b), Math.max(a, b)];
+            });
+        };
+
+        const sortPairs = (pairs: number[][]): number[][] => {
+            return [...pairs].sort((a, b) => {
                 if (a[0] !== b[0]) return a[0] - b[0];
                 return a[1] - b[1];
             });
         };
 
-        const sortedCorrect = sortPairs(normalizedCorrect);
-        const sortedUser = sortPairs(normalizedUser);
+        const sortedUser = sortPairs(normalizeAnswers(ansArr));
+        const sortedCorrect = sortPairs(normalizeAnswers(corrAnsArr));
 
         return JSON.stringify(sortedCorrect) === JSON.stringify(sortedUser);
-    },
-    [ConstantsCourse.Question.TYPES_ENUM.MULTI_CHOOSE]: (answer: string, correctAnswer: string) => {
-        const ansArr = JSON.parse(answer) as Array<Array<number>>;
-        const corrAnsArr = JSON.parse(correctAnswer) as Array<Array<number>>;
-        if (corrAnsArr.length !== ansArr.length) return false;
-        console.log(ansArr, corrAnsArr);
-        if (!ansArr?.length) return false;
-        for (let i = 0; i < ansArr.length; i++) {
-            if (!corrAnsArr.includes(ansArr[i])) return false;
-        }
-        return true;
-    },
-    [ConstantsCourse.Question.TYPES_ENUM.SELECT_CORRECT_ANSWER]: basicQuestionChecker,
-    [ConstantsCourse.Question.TYPES_ENUM.SINGLE_CHOOSE]: basicQuestionChecker,
-    [ConstantsCourse.Question.TYPES_ENUM.TRUE_FALSE]: basicQuestionChecker,
+    } catch {
+        return false;
+    }
+};
+
+const checkAnswersFunctions: { [key in ConstantsCourse.Question.TYPES_ENUM]: QuestionChecker } = {
+    [ConstantsCourse.Question.TYPES_ENUM.CONTENT_TEXT]: contentQuestionChecker,
+    [ConstantsCourse.Question.TYPES_ENUM.CONTENT_VIDEO]: contentQuestionChecker,
+    [ConstantsCourse.Question.TYPES_ENUM.FIT_TILES]: fitTilesChecker,
+    [ConstantsCourse.Question.TYPES_ENUM.MULTI_CHOOSE]: multiChooseChecker,
+    [ConstantsCourse.Question.TYPES_ENUM.SELECT_CORRECT_ANSWER]: selectCorrectAnswerChecker,
+    [ConstantsCourse.Question.TYPES_ENUM.SINGLE_CHOOSE]: singleChooseChecker,
+    [ConstantsCourse.Question.TYPES_ENUM.TRUE_FALSE]: trueFalseChecker,
 };
 
 export namespace Helpers {
@@ -73,7 +190,7 @@ export namespace Helpers {
             return await DB.create({
                 courseId,
                 isFinished: false,
-                modulesStats: course.modules.map((mod) => ({
+                modulesStats: (course.modules ?? []).map((mod) => ({
                     module: mod.moduleNumber,
                     status: ConstantsCourse.Module.STATUS_ENUM.NOT_STARTED,
                 })),
@@ -83,7 +200,7 @@ export namespace Helpers {
             });
         } catch (error) {
             logger.error('Unable to create player course', error);
-            return null;
+            throw error;
         }
     }
 
@@ -91,11 +208,17 @@ export namespace Helpers {
         try {
             const course = await courseService.DB.Find.byId(answerDTO.courseId);
             if (!course) throw ErrorsAdapter.Course.createError(ErrorsAdapter.Course.ErrorsEnum.COURSE_NOT_FOUND);
-            let playerCourse: model.IPlayerCourse;
-            if (!answerDTO.playerCourseId) playerCourse = await createPlayerCourse(answerDTO.courseId, answerDTO.playerId);
-            else playerCourse = await DB.Find.byId(answerDTO.playerCourseId);
 
-            if (!playerCourse) playerCourse = await createPlayerCourse(answerDTO.courseId, answerDTO.playerId);
+            let playerCourse: model.IPlayerCourse;
+            if (answerDTO.playerCourseId) {
+                playerCourse = await DB.Find.byId(answerDTO.playerCourseId);
+                if (!playerCourse || playerCourse.playerId?.toString() !== answerDTO.playerId?.toString()) {
+                    throw ErrorsAdapter.Course.createError(ErrorsAdapter.Course.ErrorsEnum.PLAYER_COURSE_NOT_FOUND);
+                }
+            } else {
+                playerCourse = await createPlayerCourse(answerDTO.courseId, answerDTO.playerId);
+            }
+
             if (!playerCourse) throw ErrorsAdapter.Course.createError(ErrorsAdapter.Course.ErrorsEnum.PLAYER_COURSE_NOT_FOUND);
 
             // 1. moduł i pytanie z definicji kursu
@@ -108,7 +231,7 @@ export namespace Helpers {
             const moduleNumber = answerDTO.moduleId + 1;
 
             // 2. sprawdzenie odpowiedzi i punktacja
-            const isCorrect = question.type ? checkAnswersFunctions[question.type](answerDTO.response, question.correctAnswer) : false;
+            const isCorrect = question.type ? checkAnswersFunctions[question.type](answerDTO.response, question.correctAnswer, question) : false;
             const points = isCorrect ? (question.maxPoints ?? 0) : 0;
 
             const questionScores = [...(playerCourse.questionScores ?? [])];
@@ -134,9 +257,13 @@ export namespace Helpers {
             const modulesStats = (playerCourse.modulesStats ?? []).map((stat) => ({ ...stat }));
             const moduleStatIndex = modulesStats.findIndex((stat) => stat.module === moduleNumber);
 
-            const answeredQuestionsInModule = questionScores.filter((qs) => qs.module === moduleNumber).length;
+            const answeredQuestionsInModule = new Set(
+                questionScores.filter((qs) => qs.module === moduleNumber).map((qs) => qs.question)
+            ).size;
             const totalQuestionsInModule = module.questions?.length ?? 0;
-            const moduleStatus = answeredQuestionsInModule >= totalQuestionsInModule ? ConstantsCourse.Module.STATUS_ENUM.COMPLETED : ConstantsCourse.Module.STATUS_ENUM.PENDING;
+            const moduleStatus = answeredQuestionsInModule >= totalQuestionsInModule
+                ? ConstantsCourse.Module.STATUS_ENUM.COMPLETED
+                : ConstantsCourse.Module.STATUS_ENUM.PENDING;
 
             if (moduleStatIndex >= 0) {
                 modulesStats[moduleStatIndex].status = moduleStatus;
@@ -158,7 +285,7 @@ export namespace Helpers {
             return await DB.update(playerCourse._id, playerCourseUpdate);
         } catch (error) {
             logger.error('Error processing answer', error);
-            return null;
+            throw error;
         }
     }
 }

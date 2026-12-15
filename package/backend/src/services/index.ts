@@ -7,5 +7,6 @@ import * as templateService from './template.service';
 import * as mailService from './mail.service';
 import * as materialService from './material.service';
 import * as playerCourseService from './playerCourse.service';
+import * as cyberGameService from './cyberGame.service';
 
-export { accountService, courseService, fileService, loggerService, mailService, materialService, playerCourseService, templateService, translationsService };
+export { accountService, courseService, cyberGameService, fileService, loggerService, mailService, materialService, playerCourseService, templateService, translationsService };

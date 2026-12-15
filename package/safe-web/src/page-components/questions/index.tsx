@@ -8,14 +8,17 @@ import SelectCorrectAnswer from "./select-correct-answer/select-correct-answer";
 import MultiChoose from "./multi-choose/multi-choose";
 import FitTiles from "./fit-tiles/fit-tiles";
 import TrueFalse from "./true-false/true-false";
+import ContentVideo from "./content-video/content-video";
 
 const QuestionRenderer: React.FC<IQuestionComponentProps> = (props) => {
-    const { question } = props;
-    const type = question.type as TYPES_ENUM;
+    const { question, group } = props;
+    const type = (group?.type || question?.type) as TYPES_ENUM;
 
     switch (type) {
         case TYPES_ENUM.CONTENT_TEXT:
             return <ContentText {...props} />;
+        case TYPES_ENUM.CONTENT_VIDEO:
+            return <ContentVideo {...props} />;
         case TYPES_ENUM.SINGLE_CHOOSE:
             return <SingleChoose {...props} />;
         case TYPES_ENUM.SELECT_CORRECT_ANSWER:

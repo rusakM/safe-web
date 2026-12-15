@@ -1,0 +1,21 @@
+@use "@styles/colors.scss" as *;
+
+.completedActions {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.stagePendingBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background-color: $dark-glass;
+    border: 1px solid $violet-border;
+    color: $glass;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
