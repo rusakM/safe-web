@@ -41,7 +41,7 @@ describe("OsShell Component", () => {
         vi.restoreAllMocks();
     });
 
-    it("renders TrendStore OS bar, virtual clock, stage indicator, Reset, and Back to SafeWeb", () => {
+    it("renders desktop taskbar, virtual clock, stage indicator, Reset, and Back to SafeWeb", () => {
         mockDeviceType(true);
         const onReset = vi.fn();
         const onBack = vi.fn();
@@ -66,7 +66,7 @@ describe("OsShell Component", () => {
         expect(onBack).toHaveBeenCalledTimes(1);
     });
 
-    it("switches between all 4 applications (MailBox, TeamChat, SocialDash, CloudDrive)", () => {
+    it("opens multiple windows simultaneously via desktop shortcut icons and taskbar", () => {
         mockDeviceType(true);
 
         renderWithProviders(
@@ -78,25 +78,38 @@ describe("OsShell Component", () => {
             />
         );
 
-        const launcher = screen.getByRole("navigation", {
+        const desktopIcons = screen.getByTestId("desktop-icons");
+        const taskbarNav = screen.getByRole("navigation", {
             name: "TrendStore OS Applications",
         });
 
+        // MailBox opens by default on desktop
+        expect(screen.getByTestId("os-window-mailbox")).toBeInTheDocument();
         expect(screen.getByTestId("mailbox-app")).toBeInTheDocument();
 
-        fireEvent.click(within(launcher).getByRole("button", { name: /TeamChat/i }));
-        expect(screen.getByTestId("teamchat-app")).toBeInTheDocument();
+        // Open TeamChat from desktop shortcut icon while keeping MailBox open
+        fireEvent.click(
+            within(desktopIcons).getByRole("button", { name: /TeamChat/i })
+        );
+        expect(screen.getByTestId("os-window-teamchat")).toBeInTheDocument();
+        expect(screen.getByTestId("os-window-mailbox")).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: "#general-team" })).toBeInTheDocument();
 
-        fireEvent.click(within(launcher).getByRole("button", { name: /SocialDash/i }));
-        expect(screen.getByTestId("socialdash-app")).toBeInTheDocument();
+        // Open SocialDash and CloudDrive from taskbar
+        fireEvent.click(
+            within(taskbarNav).getByRole("button", { name: /SocialDash/i })
+        );
+        expect(screen.getByTestId("os-window-socialdash")).toBeInTheDocument();
         expect(screen.getByText("@GreenTruthNow_Official")).toBeInTheDocument();
 
-        fireEvent.click(within(launcher).getByRole("button", { name: /CloudDrive/i }));
-        expect(screen.getByTestId("clouddrive-app")).toBeInTheDocument();
+        fireEvent.click(
+            within(taskbarNav).getByRole("button", { name: /CloudDrive/i })
+        );
+        expect(screen.getByTestId("os-window-clouddrive")).toBeInTheDocument();
+        expect(screen.getByTestId("os-window-mailbox")).toBeInTheDocument();
     });
 
-    it("supports Desktop Split View with 2 windows side by side and opens MailBox attachment directly in CloudDrive", () => {
+    it("supports minimizing, maximizing, restoring, closing, dragging, and resizing windows", () => {
         mockDeviceType(true);
 
         renderWithProviders(
@@ -108,33 +121,165 @@ describe("OsShell Component", () => {
             />
         );
 
-        expect(screen.getByTestId("os-window-primary")).toBeInTheDocument();
-        expect(screen.queryByTestId("os-window-secondary")).not.toBeInTheDocument();
+        const taskbarNav = screen.getByRole("navigation", {
+            name: "TrendStore OS Applications",
+        });
+        const mailboxWin = screen.getByTestId("os-window-mailbox");
 
-        // Toggle Split View manually
-        fireEvent.click(screen.getByRole("button", { name: "Split View" }));
-        expect(screen.getByTestId("os-window-primary")).toBeInTheDocument();
-        expect(screen.getByTestId("os-window-secondary")).toBeInTheDocument();
-        expect(screen.getByTestId("mailbox-app")).toBeInTheDocument();
-        expect(screen.getByTestId("clouddrive-app")).toBeInTheDocument();
+        // Drag window by title bar
+        const titleBar = screen.getByTestId("os-window-titlebar-mailbox");
+        fireEvent.pointerDown(titleBar, { button: 0, clientX: 200, clientY: 50 });
+        fireEvent.pointerMove(window, { clientX: 250, clientY: 90 });
+        fireEvent.pointerUp(window);
+        expect(mailboxWin).toHaveStyle({ left: "182px", top: "60px" });
 
-        // Toggle back to Single View
-        fireEvent.click(screen.getByRole("button", { name: "Single View" }));
-        expect(screen.queryByTestId("os-window-secondary")).not.toBeInTheDocument();
+        // Resize window via handle
+        const resizeHandle = screen.getByTestId("os-window-resize-mailbox");
+        fireEvent.pointerDown(resizeHandle, {
+            button: 0,
+            clientX: 500,
+            clientY: 500,
+        });
+        fireEvent.pointerMove(window, { clientX: 540, clientY: 530 });
+        fireEvent.pointerUp(window);
+        expect(mailboxWin).toHaveStyle({ width: "860px", height: "570px" });
 
-        // Clicking an attachment in MailBox opens CloudDrive in Split View on desktop
+        // Maximize and restore via title bar button
+        fireEvent.click(
+            within(mailboxWin).getByRole("button", { name: "Maximize" })
+        );
+        expect(
+            within(mailboxWin).getByRole("button", { name: "Restore" })
+        ).toBeInTheDocument();
+
+        fireEvent.doubleClick(titleBar);
+        expect(
+            within(mailboxWin).getByRole("button", { name: "Maximize" })
+        ).toBeInTheDocument();
+
+        // Minimize window and restore from taskbar
+        fireEvent.click(
+            within(mailboxWin).getByRole("button", { name: "Minimize" })
+        );
+        expect(screen.queryByTestId("os-window-mailbox")).not.toBeInTheDocument();
+
+        fireEvent.click(
+            within(taskbarNav).getByRole("button", { name: /MailBox/i })
+        );
+        expect(screen.getByTestId("os-window-mailbox")).toBeInTheDocument();
+
+        // Clicking active top-most app on taskbar minimizes it
+        fireEvent.click(
+            within(taskbarNav).getByRole("button", { name: /MailBox/i })
+        );
+        expect(screen.queryByTestId("os-window-mailbox")).not.toBeInTheDocument();
+
+        // Reopen and close window
+        fireEvent.click(
+            within(taskbarNav).getByRole("button", { name: /MailBox/i })
+        );
+        fireEvent.click(
+            within(screen.getByTestId("os-window-mailbox")).getByRole("button", {
+                name: "Close",
+            })
+        );
+        expect(screen.queryByTestId("os-window-mailbox")).not.toBeInTheDocument();
+    });
+
+    it("supports Show Desktop, Tile Side-by-Side, and tiling MailBox + CloudDrive on attachment click", () => {
+        mockDeviceType(true);
+
+        renderWithProviders(
+            <OsShell
+                session={baseSession}
+                onReset={vi.fn()}
+                isResetting={false}
+                onBackToSafeWeb={vi.fn()}
+            />
+        );
+
+        // Tile Side-by-Side opens MailBox + CloudDrive side by side
+        fireEvent.click(
+            screen.getByRole("button", { name: /Tile Side-by-Side/i })
+        );
+        expect(screen.getByTestId("os-window-mailbox")).toBeInTheDocument();
+        expect(screen.getByTestId("os-window-clouddrive")).toBeInTheDocument();
+
+        // Show Desktop minimizes all windows
+        fireEvent.click(screen.getByRole("button", { name: /Show Desktop/i }));
+        expect(screen.queryByTestId("os-window-mailbox")).not.toBeInTheDocument();
+        expect(
+            screen.queryByTestId("os-window-clouddrive")
+        ).not.toBeInTheDocument();
+
+        // Reopen MailBox and click an attachment to tile MailBox + CloudDrive with target doc
+        fireEvent.click(
+            within(screen.getByTestId("desktop-icons")).getByRole("button", {
+                name: /MailBox/i,
+            })
+        );
         fireEvent.click(
             screen.getByRole("button", {
                 name: /Compare Archived GreenLeaf Invoices/i,
             })
         );
 
-        expect(screen.getByTestId("os-window-primary")).toBeInTheDocument();
-        expect(screen.getByTestId("os-window-secondary")).toBeInTheDocument();
-        expect(screen.getByTestId("mailbox-app")).toBeInTheDocument();
-        expect(screen.getByTestId("clouddrive-app")).toBeInTheDocument();
+        expect(screen.getByTestId("os-window-mailbox")).toBeInTheDocument();
+        expect(screen.getByTestId("os-window-clouddrive")).toBeInTheDocument();
         expect(screen.getByText("HDFCINBBXXX")).toBeInTheDocument();
         expect(screen.getByText("IN22-4501-7782-1090")).toBeInTheDocument();
+    });
+
+    it("supports Start Menu actions and collapsible Mission Bar on desktop", () => {
+        mockDeviceType(true);
+        const onReset = vi.fn();
+        const onBack = vi.fn();
+
+        renderWithProviders(
+            <OsShell
+                session={baseSession}
+                onReset={onReset}
+                isResetting={false}
+                onBackToSafeWeb={onBack}
+            />
+        );
+
+        // Collapse and expand Mission Bar
+        fireEvent.click(screen.getByRole("button", { name: "Collapse" }));
+        expect(
+            screen.queryByText(/Inspect Vikram Mehta's urgent invoice email/i)
+        ).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Expand" }));
+        expect(
+            screen.getByText(/Inspect Vikram Mehta's urgent invoice email/i)
+        ).toBeInTheDocument();
+
+        // Open Start Menu and launch TeamChat
+        fireEvent.click(screen.getByRole("button", { name: "TrendStore OS" }));
+        const startMenu = screen.getByTestId("start-menu");
+        fireEvent.click(
+            within(startMenu).getByRole("menuitem", { name: /TeamChat/i })
+        );
+        expect(screen.getByTestId("os-window-teamchat")).toBeInTheDocument();
+        expect(screen.queryByTestId("start-menu")).not.toBeInTheDocument();
+
+        // Reopen Start Menu and trigger Reset and Back to SafeWeb
+        fireEvent.click(screen.getByRole("button", { name: "TrendStore OS" }));
+        fireEvent.click(
+            within(screen.getByTestId("start-menu")).getByRole("menuitem", {
+                name: "Reset",
+            })
+        );
+        expect(onReset).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByRole("button", { name: "TrendStore OS" }));
+        fireEvent.click(
+            within(screen.getByTestId("start-menu")).getByRole("menuitem", {
+                name: /Back to SafeWeb/i,
+            })
+        );
+        expect(onBack).toHaveBeenCalledTimes(1);
     });
 
     it("switches primary window to CloudDrive on mobile when clicking a MailBox attachment", () => {
@@ -149,14 +294,24 @@ describe("OsShell Component", () => {
             />
         );
 
-        expect(screen.queryByRole("button", { name: "Split View" })).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole("button", { name: /Tile Side-by-Side/i })
+        ).not.toBeInTheDocument();
+        expect(screen.queryByTestId("desktop-icons")).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole("button", { name: /IT Security Onboarding/i }));
         fireEvent.click(
-            screen.getByRole("button", { name: /TrendStore_Security_Policy_2026\.pdf/i })
+            screen.getByRole("button", { name: /IT Security Onboarding/i })
+        );
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: /TrendStore_Security_Policy_2026\.pdf/i,
+            })
         );
 
         expect(screen.getByTestId("clouddrive-app")).toBeInTheDocument();
-        expect(screen.queryByTestId("os-window-secondary")).not.toBeInTheDocument();
+        expect(screen.getByTestId("os-window-clouddrive")).toBeInTheDocument();
+        expect(
+            screen.queryByTestId("os-window-mailbox")
+        ).not.toBeInTheDocument();
     });
 });

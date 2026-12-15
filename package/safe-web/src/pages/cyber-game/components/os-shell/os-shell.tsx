@@ -1,4 +1,13 @@
-import { useMemo, useState, type FC, type ReactNode } from "react";
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useReducer,
+    useRef,
+    useState,
+    type FC,
+    type ReactNode,
+} from "react";
 import { useTranslate } from "@tolgee/react";
 
 import ArrowLeftIcon from "../../../../assets/icons/arrow-left.svg";
@@ -15,9 +24,25 @@ import CloudDriveApp from "../apps/clouddrive-app";
 import MailBoxApp from "../apps/mailbox-app";
 import SocialDashApp from "../apps/socialdash-app";
 import TeamChatApp from "../apps/teamchat-app";
+import {
+    AppIcon,
+    ShowDesktopIcon,
+    StartGridIcon,
+    TileSideBySideIcon,
+} from "./app-icons";
 import styles from "./os-shell.module.scss";
+import OsWindow from "./os-window";
+import {
+    APP_ORDER,
+    createInitialWindows,
+    DEFAULT_DESKTOP_BOUNDS,
+    getTopActiveAppId,
+    windowManagerReducer,
+    type IDesktopBounds,
+    type TCyberAppId,
+} from "./window-manager";
 
-export type TCyberAppId = "mailbox" | "teamchat" | "socialdash" | "clouddrive";
+export type { TCyberAppId } from "./window-manager";
 
 export interface ICloudDriveTarget {
     folderId: TCloudFolderId;
@@ -34,20 +59,6 @@ export interface IOsShellProps {
     stageActionPanel?: ReactNode;
 }
 
-const APP_ORDER: TCyberAppId[] = [
-    "mailbox",
-    "teamchat",
-    "socialdash",
-    "clouddrive",
-];
-
-const APP_MONOGRAMS: Record<TCyberAppId, string> = {
-    mailbox: "MB",
-    teamchat: "TC",
-    socialdash: "SD",
-    clouddrive: "CD",
-};
-
 const OsShell: FC<IOsShellProps> = ({
     session,
     onReset,
@@ -58,9 +69,13 @@ const OsShell: FC<IOsShellProps> = ({
     const { t } = useTranslate();
     const { isDesktop } = useDeviceType();
 
-    const [primaryApp, setPrimaryApp] = useState<TCyberAppId>("mailbox");
-    const [secondaryApp, setSecondaryApp] = useState<TCyberAppId>("clouddrive");
-    const [isSplitView, setIsSplitView] = useState<boolean>(false);
+    const [windows, dispatchWindows] = useReducer(
+        windowManagerReducer,
+        undefined,
+        createInitialWindows
+    );
+    const [mobileActiveApp, setMobileActiveApp] =
+        useState<TCyberAppId>("mailbox");
     const [cloudDriveTarget, setCloudDriveTarget] =
         useState<ICloudDriveTarget | null>(null);
 
@@ -70,8 +85,43 @@ const OsShell: FC<IOsShellProps> = ({
     const [visitedAppStageKeys, setVisitedAppStageKeys] = useState<
         ReadonlySet<string>
     >(() => new Set());
+    const [isMissionCollapsed, setIsMissionCollapsed] =
+        useState<boolean>(false);
+    const [isStartMenuOpen, setIsStartMenuOpen] = useState<boolean>(false);
 
-    const activeSplitMode = isDesktop && isSplitView;
+    const desktopStageRef = useRef<HTMLDivElement | null>(null);
+    const startMenuContainerRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        if (!isStartMenuOpen) {
+            return;
+        }
+
+        const handlePointerDown = (event: PointerEvent) => {
+            const target = event.target as Node | null;
+            if (
+                startMenuContainerRef.current &&
+                target &&
+                !startMenuContainerRef.current.contains(target)
+            ) {
+                setIsStartMenuOpen(false);
+            }
+        };
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                setIsStartMenuOpen(false);
+            }
+        };
+
+        window.addEventListener("pointerdown", handlePointerDown);
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("pointerdown", handlePointerDown);
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [isStartMenuOpen]);
 
     const appLabels: Record<TCyberAppId, string> = {
         mailbox: t("cyberGame.os.apps.mailbox", "MailBox"),
@@ -94,68 +144,69 @@ const OsShell: FC<IOsShellProps> = ({
             };
         }
 
-        const stageMap: Record<TCyberGameStage, { title: string; desc: string }> = {
-            1: {
-                title: t(
-                    "cyberGame.os.mission.stage1.title",
-                    "Mission 1: Onboarding & Account Security"
-                ),
-                desc: t(
-                    "cyberGame.os.mission.stage1.desc",
-                    "Read IT Security Onboarding in MailBox and decode your 4-word passphrase using the 5x5 grid in CloudDrive -> Security."
-                ),
-            },
-            2: {
-                title: t(
-                    "cyberGame.os.mission.stage2.title",
-                    "Mission 2: Urgent Supplier Invoice Check"
-                ),
-                desc: t(
-                    "cyberGame.os.mission.stage2.desc",
-                    "Inspect Vikram Mehta's urgent invoice email in MailBox and compare sender domain and bank details against CloudDrive -> Finance."
-                ),
-            },
-            3: {
-                title: t(
-                    "cyberGame.os.mission.stage3.title",
-                    "Mission 3: Viral Disinformation Crisis"
-                ),
-                desc: t(
-                    "cyberGame.os.mission.stage3.desc",
-                    "Check SocialDash for the viral river accusation and apply the CRAP test criteria from Security Policy Page 4."
-                ),
-            },
-            4: {
-                title: t(
-                    "cyberGame.os.mission.stage4.title",
-                    "Mission 4: Confidential HR Chat Investigation"
-                ),
-                desc: t(
-                    "cyberGame.os.mission.stage4.desc",
-                    "Read Elena Kowalska's email and analyze team_chat_export_raw.txt in TeamChat (#hr-investigation-log)."
-                ),
-            },
-            5: {
-                title: t(
-                    "cyberGame.os.mission.stage5.title",
-                    "Mission 5: CEO Account & Network Breach"
-                ),
-                desc: t(
-                    "cyberGame.os.mission.stage5.desc",
-                    "Correlate the SOC Alert, @CEO_Marcus's update in TeamChat, and firewall_auth_logs.csv against corporate_whitelist_ips.txt in CloudDrive."
-                ),
-            },
-            6: {
-                title: t(
-                    "cyberGame.os.mission.stage6.title",
-                    "Mission 6: Emergency Incident Containment"
-                ),
-                desc: t(
-                    "cyberGame.os.mission.stage6.desc",
-                    "Open Emergency_Incident_Response_Legend.pdf in CloudDrive -> Emergency and follow the exact containment sequence."
-                ),
-            },
-        };
+        const stageMap: Record<TCyberGameStage, { title: string; desc: string }> =
+            {
+                1: {
+                    title: t(
+                        "cyberGame.os.mission.stage1.title",
+                        "Mission 1: Onboarding & Account Security"
+                    ),
+                    desc: t(
+                        "cyberGame.os.mission.stage1.desc",
+                        "Read IT Security Onboarding in MailBox and decode your 4-word passphrase using the 5x5 grid in CloudDrive -> Security."
+                    ),
+                },
+                2: {
+                    title: t(
+                        "cyberGame.os.mission.stage2.title",
+                        "Mission 2: Urgent Supplier Invoice Check"
+                    ),
+                    desc: t(
+                        "cyberGame.os.mission.stage2.desc",
+                        "Inspect Vikram Mehta's urgent invoice email in MailBox and compare sender domain and bank details against CloudDrive -> Finance."
+                    ),
+                },
+                3: {
+                    title: t(
+                        "cyberGame.os.mission.stage3.title",
+                        "Mission 3: Viral Disinformation Crisis"
+                    ),
+                    desc: t(
+                        "cyberGame.os.mission.stage3.desc",
+                        "Check SocialDash for the viral river accusation and apply the CRAP test criteria from Security Policy Page 4."
+                    ),
+                },
+                4: {
+                    title: t(
+                        "cyberGame.os.mission.stage4.title",
+                        "Mission 4: Confidential HR Chat Investigation"
+                    ),
+                    desc: t(
+                        "cyberGame.os.mission.stage4.desc",
+                        "Read Elena Kowalska's email and analyze team_chat_export_raw.txt in TeamChat (#hr-investigation-log)."
+                    ),
+                },
+                5: {
+                    title: t(
+                        "cyberGame.os.mission.stage5.title",
+                        "Mission 5: CEO Account & Network Breach"
+                    ),
+                    desc: t(
+                        "cyberGame.os.mission.stage5.desc",
+                        "Correlate the SOC Alert, @CEO_Marcus's update in TeamChat, and firewall_auth_logs.csv against corporate_whitelist_ips.txt in CloudDrive."
+                    ),
+                },
+                6: {
+                    title: t(
+                        "cyberGame.os.mission.stage6.title",
+                        "Mission 6: Emergency Incident Containment"
+                    ),
+                    desc: t(
+                        "cyberGame.os.mission.stage6.desc",
+                        "Open Emergency_Incident_Response_Legend.pdf in CloudDrive -> Emergency and follow the exact containment sequence."
+                    ),
+                },
+            };
 
         return stageMap[session.currentStage];
     }, [session.currentStage, session.status, t]);
@@ -211,43 +262,96 @@ const OsShell: FC<IOsShellProps> = ({
         visitedAppStageKeys,
     ]);
 
-    const markAppVisited = (appId: TCyberAppId) => {
-        const key = `${session.resetCount}:${session.currentStage}:${appId}`;
-        setVisitedAppStageKeys((prev) => {
-            if (prev.has(key)) {
-                return prev;
-            }
-            const next = new Set(prev);
-            next.add(key);
-            return next;
-        });
+    const markAppVisited = useCallback(
+        (appId: TCyberAppId) => {
+            const key = `${session.resetCount}:${session.currentStage}:${appId}`;
+            setVisitedAppStageKeys((prev) => {
+                if (prev.has(key)) {
+                    return prev;
+                }
+                const next = new Set(prev);
+                next.add(key);
+                return next;
+            });
+        },
+        [session.currentStage, session.resetCount]
+    );
+
+    const handleMarkEmailRead = useCallback(
+        (emailId: string) => {
+            const key = `${session.resetCount}:${emailId}`;
+            setReadEmailKeys((prev) => {
+                if (prev.has(key)) {
+                    return prev;
+                }
+                const next = new Set(prev);
+                next.add(key);
+                return next;
+            });
+        },
+        [session.resetCount]
+    );
+
+    const getDesktopBounds = useCallback((): IDesktopBounds => {
+        const rect = desktopStageRef.current?.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) {
+            return DEFAULT_DESKTOP_BOUNDS;
+        }
+        return {
+            width: rect.width,
+            height: rect.height,
+        };
+    }, []);
+
+    const topActiveAppId = useMemo(
+        () => getTopActiveAppId(windows),
+        [windows]
+    );
+
+    const openVisibleApps = useMemo(
+        () =>
+            APP_ORDER.filter(
+                (appId) => windows[appId].isOpen && !windows[appId].isMinimized
+            ),
+        [windows]
+    );
+
+    const areTwoWindowsTiled = useMemo(() => {
+        const hasLeft = openVisibleApps.some(
+            (appId) => windows[appId].snapSide === "left"
+        );
+        const hasRight = openVisibleApps.some(
+            (appId) => windows[appId].snapSide === "right"
+        );
+        return hasLeft && hasRight;
+    }, [openVisibleApps, windows]);
+
+    const handleDesktopOpenApp = (appId: TCyberAppId) => {
+        markAppVisited(appId);
+        dispatchWindows({ type: "OPEN_OR_FOCUS", appId });
+        setIsStartMenuOpen(false);
     };
 
-    const handleMarkEmailRead = (emailId: string) => {
-        const key = `${session.resetCount}:${emailId}`;
-        setReadEmailKeys((prev) => {
-            if (prev.has(key)) {
-                return prev;
-            }
-            const next = new Set(prev);
-            next.add(key);
-            return next;
-        });
-    };
-
-    const handleLaunchApp = (appId: TCyberAppId) => {
+    const handleTaskbarAppClick = (appId: TCyberAppId) => {
         markAppVisited(appId);
 
-        if (!activeSplitMode) {
-            setPrimaryApp(appId);
+        if (!isDesktop) {
+            setMobileActiveApp(appId);
             return;
         }
 
-        if (appId === primaryApp || appId === secondaryApp) {
+        const targetWindow = windows[appId];
+        if (!targetWindow.isOpen || targetWindow.isMinimized) {
+            dispatchWindows({ type: "OPEN_OR_FOCUS", appId });
             return;
         }
 
-        setPrimaryApp(appId);
+        if (topActiveAppId === appId) {
+            dispatchWindows({ type: "MINIMIZE", appId });
+            return;
+        }
+
+        dispatchWindows({ type: "FOCUS", appId });
     };
 
     const handleOpenCloudDocument = (
@@ -262,28 +366,80 @@ const OsShell: FC<IOsShellProps> = ({
         }));
 
         if (isDesktop) {
-            if (primaryApp === "clouddrive") {
-                return;
-            }
-            setSecondaryApp("clouddrive");
-            setIsSplitView(true);
+            dispatchWindows({
+                type: "TILE",
+                leftAppId: "mailbox",
+                rightAppId: "clouddrive",
+            });
             return;
         }
 
-        setPrimaryApp("clouddrive");
+        setMobileActiveApp("clouddrive");
     };
 
-    const handleToggleSplitView = () => {
-        setIsSplitView((prev) => {
-            const next = !prev;
-            if (next && secondaryApp === primaryApp) {
-                const fallback =
-                    APP_ORDER.find((id) => id !== primaryApp) ?? "clouddrive";
-                setSecondaryApp(fallback);
-            }
-            return next;
+    const handleTileSideBySide = () => {
+        const leftAppId: TCyberAppId = topActiveAppId ?? "mailbox";
+        const otherVisibleApp = openVisibleApps
+            .filter((appId) => appId !== leftAppId)
+            .sort((a, b) => windows[b].zIndex - windows[a].zIndex)[0];
+        const rightAppId: TCyberAppId =
+            otherVisibleApp ??
+            (leftAppId === "clouddrive" ? "mailbox" : "clouddrive");
+
+        markAppVisited(leftAppId);
+        markAppVisited(rightAppId);
+        dispatchWindows({
+            type: "TILE",
+            leftAppId,
+            rightAppId,
         });
+        setIsStartMenuOpen(false);
     };
+
+    const handleShowDesktop = () => {
+        dispatchWindows({ type: "MINIMIZE_ALL" });
+        setIsStartMenuOpen(false);
+    };
+
+    const handleFocusWindow = useCallback((appId: TCyberAppId) => {
+        dispatchWindows({ type: "FOCUS", appId });
+    }, []);
+
+    const handleMinimizeWindow = useCallback((appId: TCyberAppId) => {
+        dispatchWindows({ type: "MINIMIZE", appId });
+    }, []);
+
+    const handleToggleMaximizeWindow = useCallback((appId: TCyberAppId) => {
+        dispatchWindows({ type: "TOGGLE_MAXIMIZE", appId });
+    }, []);
+
+    const handleCloseWindow = useCallback((appId: TCyberAppId) => {
+        dispatchWindows({ type: "CLOSE", appId });
+    }, []);
+
+    const handleMoveWindow = useCallback(
+        (
+            appId: TCyberAppId,
+            x: number,
+            y: number,
+            bounds: IDesktopBounds
+        ) => {
+            dispatchWindows({ type: "MOVE", appId, x, y, bounds });
+        },
+        []
+    );
+
+    const handleResizeWindow = useCallback(
+        (
+            appId: TCyberAppId,
+            width: number,
+            height: number,
+            bounds: IDesktopBounds
+        ) => {
+            dispatchWindows({ type: "RESIZE", appId, width, height, bounds });
+        },
+        []
+    );
 
     const renderAppContent = (appId: TCyberAppId) => {
         switch (appId) {
@@ -312,125 +468,137 @@ const OsShell: FC<IOsShellProps> = ({
         }
     };
 
-    const visibleWindows: Array<{ slot: "primary" | "secondary"; appId: TCyberAppId }> =
-        activeSplitMode
-            ? [
-                  { slot: "primary", appId: primaryApp },
-                  { slot: "secondary", appId: secondaryApp },
-              ]
-            : [{ slot: "primary", appId: primaryApp }];
-
-    return (
-        <div className={styles.osShell} data-testid="trendstore-os-shell">
-            <header className={styles.topBar}>
-                <div className={styles.topBarLeft}>
-                    <button
-                        type="button"
-                        className={styles.backButton}
-                        onClick={onBackToSafeWeb}
-                    >
-                        <img
-                            src={ArrowLeftIcon}
-                            alt=""
-                            aria-hidden="true"
-                            className={styles.backIcon}
-                        />
-                        <span>{t("cyberGame.bar.back", "Back to SafeWeb")}</span>
-                    </button>
-
-                    <div className={styles.osBrand}>
-                        <span className={styles.osStatusDot} aria-hidden="true" />
-                        <span>{t("cyberGame.os.brand", "TrendStore OS")}</span>
-                    </div>
-                </div>
-
-                <div className={styles.topBarRight}>
-                    <span
-                        className={styles.statusBadge}
-                        aria-label={t("cyberGame.os.clockLabel", "Virtual clock")}
-                    >
-                        {session.virtualTime}
-                    </span>
-
-                    <span className={styles.statusBadge}>
-                        {t("cyberGame.stage.label", "Stage")} {session.currentStage} / 6
-                    </span>
-
-                    {isDesktop && (
+    if (!isDesktop) {
+        return (
+            <div className={styles.osShell} data-testid="trendstore-os-shell">
+                <header className={styles.topBar}>
+                    <div className={styles.topBarLeft}>
                         <button
                             type="button"
-                            className={`${styles.splitToggleButton} ${
-                                activeSplitMode ? styles.splitToggleActive : ""
-                            }`}
-                            onClick={handleToggleSplitView}
-                            aria-pressed={activeSplitMode}
+                            className={styles.backButton}
+                            onClick={onBackToSafeWeb}
                         >
-                            {activeSplitMode
-                                ? t("cyberGame.os.singleView", "Single View")
-                                : t("cyberGame.os.splitView", "Split View")}
+                            <img
+                                src={ArrowLeftIcon}
+                                alt=""
+                                aria-hidden="true"
+                                className={styles.backIcon}
+                            />
+                            <span>
+                                {t("cyberGame.bar.back", "Back to SafeWeb")}
+                            </span>
                         </button>
-                    )}
 
-                    <PrimaryButton
-                        color="grey"
-                        gradient={true}
-                        onClick={onReset}
-                        disabled={isResetting}
-                    >
-                        {t("cyberGame.buttons.reset", "Reset")}
-                    </PrimaryButton>
-                </div>
-            </header>
-
-            <section
-                className={styles.missionBar}
-                aria-label={t("cyberGame.os.mission.regionLabel", "Current mission")}
-            >
-                <div className={styles.missionTextGroup}>
-                    <h1 className={styles.missionTitle}>{missionCopy.title}</h1>
-                    <p className={styles.missionDesc}>{missionCopy.desc}</p>
-                </div>
-                {stageActionPanel && (
-                    <div className={styles.missionActionSlot}>
-                        {stageActionPanel}
+                        <div className={styles.osBrand}>
+                            <span
+                                className={styles.osStatusDot}
+                                aria-hidden="true"
+                            />
+                            <span>
+                                {t("cyberGame.os.brand", "TrendStore OS")}
+                            </span>
+                        </div>
                     </div>
-                )}
-            </section>
 
-            <div className={styles.desktopBody}>
+                    <div className={styles.topBarRight}>
+                        <span
+                            className={styles.statusBadge}
+                            aria-label={t(
+                                "cyberGame.os.clockLabel",
+                                "Virtual clock"
+                            )}
+                        >
+                            {session.virtualTime}
+                        </span>
+
+                        <span className={styles.statusBadge}>
+                            {t("cyberGame.stage.label", "Stage")}{" "}
+                            {session.currentStage} / 6
+                        </span>
+
+                        <PrimaryButton
+                            color="grey"
+                            gradient={true}
+                            onClick={onReset}
+                            disabled={isResetting}
+                        >
+                            {t("cyberGame.buttons.reset", "Reset")}
+                        </PrimaryButton>
+                    </div>
+                </header>
+
+                <section
+                    className={styles.missionBar}
+                    aria-label={t(
+                        "cyberGame.os.mission.regionLabel",
+                        "Current mission"
+                    )}
+                >
+                    <div className={styles.missionTextGroup}>
+                        <h1 className={styles.missionTitle}>
+                            {missionCopy.title}
+                        </h1>
+                        <p className={styles.missionDesc}>{missionCopy.desc}</p>
+                    </div>
+                    {stageActionPanel && (
+                        <div className={styles.missionActionSlot}>
+                            {stageActionPanel}
+                        </div>
+                    )}
+                </section>
+
+                <main className={styles.mobileWorkspace}>
+                    <section
+                        className={styles.appWindow}
+                        aria-label={appLabels[mobileActiveApp]}
+                        data-testid={`os-window-${mobileActiveApp}`}
+                    >
+                        <header className={styles.windowTitleBar}>
+                            <div className={styles.windowTitleLeft}>
+                                <span
+                                    className={styles.windowTitleIcon}
+                                    aria-hidden="true"
+                                >
+                                    <AppIcon
+                                        appId={mobileActiveApp}
+                                        size={16}
+                                    />
+                                </span>
+                                <span className={styles.windowTitle}>
+                                    {appLabels[mobileActiveApp]}
+                                </span>
+                            </div>
+                        </header>
+                        <div className={styles.windowBody}>
+                            {renderAppContent(mobileActiveApp)}
+                        </div>
+                    </section>
+                </main>
+
                 <nav
-                    className={styles.appLauncher}
+                    className={styles.mobileDock}
                     aria-label={t(
                         "cyberGame.os.launcherLabel",
                         "TrendStore OS Applications"
                     )}
                 >
                     {APP_ORDER.map((appId) => {
-                        const isOpen = activeSplitMode
-                            ? primaryApp === appId || secondaryApp === appId
-                            : primaryApp === appId;
+                        const isOpen = mobileActiveApp === appId;
                         const badgeCount = appBadges[appId];
 
                         return (
                             <button
                                 key={appId}
                                 type="button"
-                                className={`${styles.launcherButton} ${
-                                    isOpen ? styles.launcherButtonActive : ""
+                                className={`${styles.mobileDockButton} ${
+                                    isOpen ? styles.mobileDockButtonActive : ""
                                 }`}
-                                onClick={() => handleLaunchApp(appId)}
+                                onClick={() => handleTaskbarAppClick(appId)}
                                 aria-pressed={isOpen}
                             >
-                                <span className={styles.launcherLabelGroup}>
-                                    <span
-                                        className={styles.appMonogram}
-                                        aria-hidden="true"
-                                    >
-                                        {APP_MONOGRAMS[appId]}
-                                    </span>
-                                    <span className={styles.appName}>
-                                        {appLabels[appId]}
-                                    </span>
+                                <AppIcon appId={appId} size={20} />
+                                <span className={styles.taskbarAppName}>
+                                    {appLabels[appId]}
                                 </span>
                                 {badgeCount > 0 && (
                                     <span
@@ -447,57 +615,375 @@ const OsShell: FC<IOsShellProps> = ({
                         );
                     })}
                 </nav>
+            </div>
+        );
+    }
 
-                <main
-                    className={`${styles.windowsWorkspace} ${
-                        activeSplitMode ? styles.windowsWorkspaceSplit : ""
-                    }`}
+    return (
+        <div className={styles.osShell} data-testid="trendstore-os-shell">
+            <section
+                className={`${styles.missionBar} ${
+                    isMissionCollapsed ? styles.missionBarCollapsed : ""
+                }`}
+                aria-label={t(
+                    "cyberGame.os.mission.regionLabel",
+                    "Current mission"
+                )}
+            >
+                <div className={styles.missionTextGroup}>
+                    <h1 className={styles.missionTitle}>{missionCopy.title}</h1>
+                    {!isMissionCollapsed && (
+                        <p className={styles.missionDesc}>{missionCopy.desc}</p>
+                    )}
+                </div>
+
+                {stageActionPanel && (
+                    <div className={styles.missionActionSlot}>
+                        {stageActionPanel}
+                    </div>
+                )}
+
+                <button
+                    type="button"
+                    className={styles.missionCollapseButton}
+                    onClick={() => setIsMissionCollapsed((prev) => !prev)}
+                    aria-expanded={!isMissionCollapsed}
                 >
-                    {visibleWindows.map(({ slot, appId }) => (
-                        <section
-                            key={slot}
-                            className={styles.appWindow}
-                            aria-label={appLabels[appId]}
-                            data-testid={`os-window-${slot}`}
-                        >
-                            <header className={styles.windowTitleBar}>
-                                <span className={styles.windowTitle}>
+                    {isMissionCollapsed
+                        ? t("cyberGame.os.mission.expand", "Expand")
+                        : t("cyberGame.os.mission.collapse", "Collapse")}
+                </button>
+            </section>
+
+            <main
+                ref={desktopStageRef}
+                className={styles.desktopStage}
+                data-testid="desktop-stage"
+            >
+                <div className={styles.desktopWatermark} aria-hidden="true">
+                    <span className={styles.desktopWatermarkTitle}>
+                        TrendStore // OS
+                    </span>
+                    <span className={styles.desktopWatermarkSubtitle}>
+                        {t(
+                            "cyberGame.os.watermarkSubtitle",
+                            "Enterprise Workstation"
+                        )}
+                    </span>
+                </div>
+
+                <div
+                    className={styles.desktopIcons}
+                    data-testid="desktop-icons"
+                    aria-label={t(
+                        "cyberGame.os.desktopIconsLabel",
+                        "Desktop shortcuts"
+                    )}
+                >
+                    {APP_ORDER.map((appId) => {
+                        const badgeCount = appBadges[appId];
+
+                        return (
+                            <button
+                                key={appId}
+                                type="button"
+                                className={styles.desktopIconButton}
+                                onClick={() => handleDesktopOpenApp(appId)}
+                            >
+                                <span className={styles.desktopIconTile}>
+                                    <AppIcon appId={appId} size={28} />
+                                    {badgeCount > 0 && (
+                                        <span
+                                            className={styles.desktopIconBadge}
+                                            aria-label={`${badgeCount} ${t(
+                                                "cyberGame.os.alertsCount",
+                                                "alerts"
+                                            )}`}
+                                        >
+                                            {badgeCount}
+                                        </span>
+                                    )}
+                                </span>
+                                <span className={styles.desktopIconLabel}>
                                     {appLabels[appId]}
                                 </span>
-                                {activeSplitMode && (
-                                    <select
-                                        className={styles.windowSwapSelect}
-                                        value={appId}
-                                        aria-label={t(
-                                            "cyberGame.os.switchWindowApp",
-                                            "Select application for pane"
-                                        )}
-                                        onChange={(event) => {
-                                            const nextApp = event.target
-                                                .value as TCyberAppId;
-                                            markAppVisited(nextApp);
-                                            if (slot === "primary") {
-                                                setPrimaryApp(nextApp);
-                                            } else {
-                                                setSecondaryApp(nextApp);
-                                            }
-                                        }}
-                                    >
-                                        {APP_ORDER.map((optionId) => (
-                                            <option key={optionId} value={optionId}>
-                                                {appLabels[optionId]}
-                                            </option>
-                                        ))}
-                                    </select>
-                                )}
-                            </header>
-                            <div className={styles.windowBody}>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className={styles.windowsLayer}>
+                    {APP_ORDER.map((appId) => {
+                        const windowState = windows[appId];
+                        if (!windowState.isOpen || windowState.isMinimized) {
+                            return null;
+                        }
+
+                        return (
+                            <OsWindow
+                                key={appId}
+                                windowState={windowState}
+                                title={appLabels[appId]}
+                                badgeCount={appBadges[appId]}
+                                isActive={topActiveAppId === appId}
+                                getDesktopBounds={getDesktopBounds}
+                                onFocus={handleFocusWindow}
+                                onMinimize={handleMinimizeWindow}
+                                onToggleMaximize={handleToggleMaximizeWindow}
+                                onClose={handleCloseWindow}
+                                onMove={handleMoveWindow}
+                                onResize={handleResizeWindow}
+                            >
                                 {renderAppContent(appId)}
+                            </OsWindow>
+                        );
+                    })}
+                </div>
+            </main>
+
+            <footer className={styles.taskbar} data-testid="os-taskbar">
+                <div className={styles.taskbarLeft}>
+                    <div
+                        className={styles.startMenuWrapper}
+                        ref={startMenuContainerRef}
+                    >
+                        <button
+                            type="button"
+                            className={styles.startButton}
+                            onClick={() =>
+                                setIsStartMenuOpen((prev) => !prev)
+                            }
+                            aria-expanded={isStartMenuOpen}
+                            aria-haspopup="menu"
+                        >
+                            <StartGridIcon size={16} />
+                            <span>
+                                {t("cyberGame.os.brand", "TrendStore OS")}
+                            </span>
+                        </button>
+
+                        {isStartMenuOpen && (
+                            <div
+                                className={styles.startMenu}
+                                role="menu"
+                                aria-label={t(
+                                    "cyberGame.os.startMenu.label",
+                                    "TrendStore OS Start Menu"
+                                )}
+                                data-testid="start-menu"
+                            >
+                                <div className={styles.startMenuHeader}>
+                                    <span>
+                                        {t(
+                                            "cyberGame.os.startMenu.label",
+                                            "TrendStore OS Start Menu"
+                                        )}
+                                    </span>
+                                    <span>
+                                        {t("cyberGame.stage.label", "Stage")}{" "}
+                                        {session.currentStage} / 6
+                                    </span>
+                                </div>
+
+                                {APP_ORDER.map((appId) => {
+                                    const badgeCount = appBadges[appId];
+
+                                    return (
+                                        <button
+                                            key={appId}
+                                            type="button"
+                                            role="menuitem"
+                                            className={styles.startMenuItem}
+                                            onClick={() =>
+                                                handleDesktopOpenApp(appId)
+                                            }
+                                        >
+                                            <span
+                                                className={
+                                                    styles.startMenuItemLabel
+                                                }
+                                            >
+                                                <AppIcon
+                                                    appId={appId}
+                                                    size={18}
+                                                />
+                                                <span>{appLabels[appId]}</span>
+                                            </span>
+                                            {badgeCount > 0 && (
+                                                <span
+                                                    className={styles.appBadge}
+                                                >
+                                                    {badgeCount}
+                                                </span>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+
+                                <div className={styles.startMenuDivider} />
+
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={styles.startMenuItem}
+                                    disabled={isResetting}
+                                    onClick={() => {
+                                        setIsStartMenuOpen(false);
+                                        onReset();
+                                    }}
+                                >
+                                    <span>
+                                        {t("cyberGame.buttons.reset", "Reset")}
+                                    </span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={styles.startMenuItem}
+                                    onClick={() => {
+                                        setIsStartMenuOpen(false);
+                                        onBackToSafeWeb();
+                                    }}
+                                >
+                                    <span>
+                                        {t(
+                                            "cyberGame.bar.back",
+                                            "Back to SafeWeb"
+                                        )}
+                                    </span>
+                                </button>
                             </div>
-                        </section>
-                    ))}
-                </main>
-            </div>
+                        )}
+                    </div>
+
+                    <nav
+                        className={styles.taskbarApps}
+                        aria-label={t(
+                            "cyberGame.os.launcherLabel",
+                            "TrendStore OS Applications"
+                        )}
+                    >
+                        {APP_ORDER.map((appId) => {
+                            const win = windows[appId];
+                            const isTopActive = topActiveAppId === appId;
+                            const badgeCount = appBadges[appId];
+
+                            const buttonClasses = [
+                                styles.taskbarAppButton,
+                                win.isOpen ? styles.taskbarAppOpen : "",
+                                isTopActive ? styles.taskbarAppActive : "",
+                                win.isOpen && win.isMinimized
+                                    ? styles.taskbarAppMinimized
+                                    : "",
+                            ]
+                                .filter(Boolean)
+                                .join(" ");
+
+                            return (
+                                <button
+                                    key={appId}
+                                    type="button"
+                                    className={buttonClasses}
+                                    onClick={() => handleTaskbarAppClick(appId)}
+                                    aria-pressed={isTopActive}
+                                >
+                                    <AppIcon appId={appId} size={18} />
+                                    <span className={styles.taskbarAppName}>
+                                        {appLabels[appId]}
+                                    </span>
+                                    {badgeCount > 0 && (
+                                        <span
+                                            className={styles.appBadge}
+                                            aria-label={`${badgeCount} ${t(
+                                                "cyberGame.os.alertsCount",
+                                                "alerts"
+                                            )}`}
+                                        >
+                                            {badgeCount}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </nav>
+                </div>
+
+                <div className={styles.systemTray}>
+                    <button
+                        type="button"
+                        className={`${styles.trayButton} ${
+                            areTwoWindowsTiled ? styles.trayButtonActive : ""
+                        }`}
+                        onClick={handleTileSideBySide}
+                        aria-pressed={areTwoWindowsTiled}
+                    >
+                        <TileSideBySideIcon size={15} />
+                        <span>
+                            {t(
+                                "cyberGame.os.tileSideBySide",
+                                "Tile Side-by-Side"
+                            )}
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        className={`${styles.trayButton} ${
+                            openVisibleApps.length === 0
+                                ? styles.trayButtonActive
+                                : ""
+                        }`}
+                        onClick={handleShowDesktop}
+                        aria-pressed={openVisibleApps.length === 0}
+                    >
+                        <ShowDesktopIcon size={15} />
+                        <span>
+                            {t("cyberGame.os.showDesktop", "Show Desktop")}
+                        </span>
+                    </button>
+
+                    <span className={styles.statusBadge}>
+                        {t("cyberGame.stage.label", "Stage")}{" "}
+                        {session.currentStage} / 6
+                    </span>
+
+                    <span
+                        className={styles.statusBadge}
+                        aria-label={t(
+                            "cyberGame.os.clockLabel",
+                            "Virtual clock"
+                        )}
+                    >
+                        {session.virtualTime}
+                    </span>
+
+                    <PrimaryButton
+                        color="grey"
+                        gradient={true}
+                        onClick={onReset}
+                        disabled={isResetting}
+                    >
+                        {t("cyberGame.buttons.reset", "Reset")}
+                    </PrimaryButton>
+
+                    <button
+                        type="button"
+                        className={styles.backButton}
+                        onClick={onBackToSafeWeb}
+                    >
+                        <img
+                            src={ArrowLeftIcon}
+                            alt=""
+                            aria-hidden="true"
+                            className={styles.backIcon}
+                        />
+                        <span>
+                            {t("cyberGame.bar.back", "Back to SafeWeb")}
+                        </span>
+                    </button>
+                </div>
+            </footer>
         </div>
     );
 };
