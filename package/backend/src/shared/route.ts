@@ -56,6 +56,9 @@ export namespace appRoute {
                 stage1Mfa: `${servicesPrefix.api}/cyber-game/stage/1/mfa`,
                 stage2Action: `${servicesPrefix.api}/cyber-game/stage/2/action`,
                 stage3Correction: `${servicesPrefix.api}/cyber-game/stage/3/correction`,
+                stage4Report: `${servicesPrefix.api}/cyber-game/stage/4/report`,
+                stage5Incident: `${servicesPrefix.api}/cyber-game/stage/5/incident`,
+                stage6Command: `${servicesPrefix.api}/cyber-game/stage/6/command`,
             },
             materials: {
                 get: `${servicesPrefix.api}/materials`,

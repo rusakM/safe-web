@@ -60,7 +60,7 @@ describe('Cyber Game Controller', () => {
         }
     };
 
-    it('should register all Stage 1-3 cyber game routes', () => {
+    it('should register all Stage 1-6 cyber game routes', () => {
         const routeMap = appRoute.getMap().cyberGame;
         expect(routes[`GET ${routeMap.access}`]).toBeDefined();
         expect(routes[`POST ${routeMap.verifyAccess}`]).toBeDefined();
@@ -70,6 +70,9 @@ describe('Cyber Game Controller', () => {
         expect(routes[`POST ${routeMap.stage1Mfa}`]).toBeDefined();
         expect(routes[`POST ${routeMap.stage2Action}`]).toBeDefined();
         expect(routes[`POST ${routeMap.stage3Correction}`]).toBeDefined();
+        expect(routes[`POST ${routeMap.stage4Report}`]).toBeDefined();
+        expect(routes[`POST ${routeMap.stage5Incident}`]).toBeDefined();
+        expect(routes[`POST ${routeMap.stage6Command}`]).toBeDefined();
     });
 
     describe('GET /api/cyber-game/access', () => {
@@ -613,6 +616,244 @@ describe('Cyber Game Controller', () => {
                         currentStage: 4,
                         virtualTime: '13:30',
                         completedStages: [1, 2, 3],
+                    }),
+                })
+            );
+        });
+    });
+
+    describe('POST /api/cyber-game/stage/4/report', () => {
+        it('should return 200 and advance to stage 5 (15:00) on valid Exclusion + @Art_Dirrector', async () => {
+            const token = cyberGameService.Helpers.generateAccessToken('u1');
+            const existingSession: cyberGameService.Model.ICyberGameSession = {
+                _id: 's1',
+                playerId: 'u1',
+                currentStage: 4,
+                completedStages: [1, 2, 3],
+                status: 'IN_PROGRESS',
+                virtualTime: '13:30',
+                stage1PasswordSolved: true,
+                totpSecret: 'SECRET',
+                stage6StartedAt: null,
+                stage6CriticalErrors: 0,
+                stage6StepProgress: 0,
+                totalErrors: 0,
+                resetCount: 0,
+                startedAt: new Date('2026-01-01T09:00:00.000Z'),
+                completedAt: null,
+            };
+
+            const findSpy = vi
+                .spyOn(cyberGameService.DB.Find, 'byIndex')
+                .mockResolvedValueOnce(existingSession as unknown as cyberGameService.Model.IDBCyberGameSession);
+            vi.spyOn(cyberGameService.DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existingSession,
+                ...payload,
+            }));
+
+            const handlers = routes[`POST ${appRoute.getMap().cyberGame.stage4Report}`];
+            const req = {
+                params: { userId: 'u1' },
+                body: { category: 'Exclusion', fakeHandle: '@Art_Dirrector' },
+                headers: { [CYBER_GAME_ACCESS_HEADER]: token },
+            } as unknown as Request;
+            const res = createRes();
+
+            await runPipeline(handlers, req, res);
+
+            expect(findSpy).toHaveBeenCalledWith('playerId', 'u1', 1);
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    valid: true,
+                    feedbackKey: 'cyberGame.stage4.feedback.completed',
+                    session: expect.objectContaining({
+                        currentStage: 5,
+                        virtualTime: '15:00',
+                        completedStages: [1, 2, 3, 4],
+                    }),
+                })
+            );
+        });
+    });
+
+    describe('POST /api/cyber-game/stage/5/incident', () => {
+        it('should return 200 and advance to stage 6 (16:45) on valid 3 tags and 198.51.100.73', async () => {
+            const token = cyberGameService.Helpers.generateAccessToken('u1');
+            const existingSession: cyberGameService.Model.ICyberGameSession = {
+                _id: 's1',
+                playerId: 'u1',
+                currentStage: 5,
+                completedStages: [1, 2, 3, 4],
+                status: 'IN_PROGRESS',
+                virtualTime: '15:00',
+                stage1PasswordSolved: true,
+                totpSecret: 'SECRET',
+                stage6StartedAt: null,
+                stage6CriticalErrors: 0,
+                stage6StepProgress: 0,
+                totalErrors: 0,
+                resetCount: 0,
+                startedAt: new Date('2026-01-01T09:00:00.000Z'),
+                completedAt: null,
+            };
+
+            vi.spyOn(cyberGameService.DB.Find, 'byIndex').mockResolvedValueOnce(
+                existingSession as unknown as cyberGameService.Model.IDBCyberGameSession
+            );
+            vi.spyOn(cyberGameService.DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existingSession,
+                ...payload,
+            }));
+
+            const handlers = routes[`POST ${appRoute.getMap().cyberGame.stage5Incident}`];
+            const req = {
+                params: { userId: 'u1' },
+                body: {
+                    tags: ['open_wifi', 'mitm', 'credential_stuffing'],
+                    maliciousIp: '198.51.100.73',
+                },
+                headers: { [CYBER_GAME_ACCESS_HEADER]: token },
+            } as unknown as Request;
+            const res = createRes();
+
+            await runPipeline(handlers, req, res);
+
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    valid: true,
+                    feedbackKey: 'cyberGame.stage5.feedback.completed',
+                    session: expect.objectContaining({
+                        currentStage: 6,
+                        virtualTime: '16:45',
+                        completedStages: [1, 2, 3, 4, 5],
+                    }),
+                })
+            );
+        });
+    });
+
+    describe('POST /api/cyber-game/stage/6/command', () => {
+        it('should throw VALIDATION_ERROR when command is not in STAGE_6_ALL_COMMANDS', async () => {
+            const token = cyberGameService.Helpers.generateAccessToken('u1');
+            const handlers = routes[`POST ${appRoute.getMap().cyberGame.stage6Command}`];
+            const req = {
+                params: { userId: 'u1' },
+                body: { command: 'INVALID_CMD' },
+                headers: { [CYBER_GAME_ACCESS_HEADER]: token },
+            } as unknown as Request;
+            const res = createRes();
+
+            await expect(runPipeline(handlers, req, res)).rejects.toMatchObject({
+                name: 'VALIDATION_ERROR',
+            });
+        });
+
+        it('should allow incomplete certReport to reach service and return incompleteCertReport without BSOD', async () => {
+            const token = cyberGameService.Helpers.generateAccessToken('u1');
+            const existingSession: cyberGameService.Model.ICyberGameSession = {
+                _id: 's1',
+                playerId: 'u1',
+                currentStage: 6,
+                completedStages: [1, 2, 3, 4, 5],
+                status: 'IN_PROGRESS',
+                virtualTime: '16:45',
+                stage1PasswordSolved: true,
+                totpSecret: 'SECRET',
+                stage6StartedAt: new Date(),
+                stage6CriticalErrors: 0,
+                stage6StepProgress: 3,
+                totalErrors: 0,
+                resetCount: 0,
+                startedAt: new Date('2026-01-01T09:00:00.000Z'),
+                completedAt: null,
+            };
+
+            vi.spyOn(cyberGameService.DB.Find, 'byIndex').mockResolvedValueOnce(
+                existingSession as unknown as cyberGameService.Model.IDBCyberGameSession
+            );
+
+            const handlers = routes[`POST ${appRoute.getMap().cyberGame.stage6Command}`];
+            const req = {
+                params: { userId: 'u1' },
+                body: {
+                    command: 'SEND_CERT_REPORT',
+                    certReport: { summary: '', affectedAsset: '', actionsTaken: [] },
+                },
+                headers: { [CYBER_GAME_ACCESS_HEADER]: token },
+            } as unknown as Request;
+            const res = createRes();
+
+            await runPipeline(handlers, req, res);
+
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    valid: false,
+                    criticalError: false,
+                    triggeredBsod: false,
+                    feedbackKey: 'cyberGame.stage6.feedback.incompleteCertReport',
+                })
+            );
+        });
+
+        it('should complete stage 6 and return status COMPLETED (17:00) on SEND_CERT_REPORT with valid certReport', async () => {
+            const token = cyberGameService.Helpers.generateAccessToken('u1');
+            const existingSession: cyberGameService.Model.ICyberGameSession = {
+                _id: 's1',
+                playerId: 'u1',
+                currentStage: 6,
+                completedStages: [1, 2, 3, 4, 5],
+                status: 'IN_PROGRESS',
+                virtualTime: '16:45',
+                stage1PasswordSolved: true,
+                totpSecret: 'SECRET',
+                stage6StartedAt: new Date(),
+                stage6CriticalErrors: 0,
+                stage6StepProgress: 3,
+                totalErrors: 0,
+                resetCount: 0,
+                startedAt: new Date('2026-01-01T09:00:00.000Z'),
+                completedAt: null,
+            };
+
+            vi.spyOn(cyberGameService.DB.Find, 'byIndex').mockResolvedValueOnce(
+                existingSession as unknown as cyberGameService.Model.IDBCyberGameSession
+            );
+            vi.spyOn(cyberGameService.DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existingSession,
+                ...payload,
+            }));
+
+            const handlers = routes[`POST ${appRoute.getMap().cyberGame.stage6Command}`];
+            const req = {
+                params: { userId: 'u1' },
+                body: {
+                    command: 'SEND_CERT_REPORT',
+                    certReport: {
+                        summary: 'Disconnected workstation, killed process, restored backups.',
+                        affectedAsset: 'HR-WS-01',
+                        actionsTaken: ['DISCONNECT_NETWORK', 'FORCE_QUIT', 'RESTORE_BACKUPS'],
+                    },
+                },
+                headers: { [CYBER_GAME_ACCESS_HEADER]: token },
+            } as unknown as Request;
+            const res = createRes();
+
+            await runPipeline(handlers, req, res);
+
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    valid: true,
+                    criticalError: false,
+                    triggeredBsod: false,
+                    feedbackKey: 'cyberGame.stage6.feedback.completed',
+                    session: expect.objectContaining({
+                        status: 'COMPLETED',
+                        virtualTime: '17:00',
+                        completedStages: [1, 2, 3, 4, 5, 6],
                     }),
                 })
             );

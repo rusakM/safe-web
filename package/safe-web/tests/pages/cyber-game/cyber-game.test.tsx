@@ -192,4 +192,63 @@ describe("CyberGame Page", () => {
         expect(await screen.findByRole("heading", { name: "Cyber Game" })).toBeInTheDocument();
         expect(sessionStorage.getItem(CYBER_GAME_SESSION_STORAGE_KEY)).toBeNull();
     });
+
+    it("should render Stage6Quarantine when currentStage is 6 and IN_PROGRESS", async () => {
+        vi.spyOn(cyberGameApi, "fetchCyberGameAccessStatus").mockResolvedValue({
+            gateEnabled: false,
+            menuVisible: true,
+            granted: true,
+        });
+        vi.spyOn(cyberGameApi, "fetchCyberGameSession").mockResolvedValue({
+            ...mockSession,
+            currentStage: 6,
+            completedStages: [1, 2, 3, 4, 5],
+            virtualTime: "16:45",
+            stage1PasswordSolved: true,
+            stage6StartedAt: "2026-01-01T16:45:00.000Z",
+            stage6RemainingSeconds: 300,
+        });
+
+        renderWithProviders(<CyberGame />);
+
+        expect(await screen.findByTestId("stage6-quarantine")).toBeInTheDocument();
+        expect(screen.getByText("16:45 — SYSTEM QUARANTINE")).toBeInTheDocument();
+        expect(screen.queryByTestId("trendstore-os-shell")).not.toBeInTheDocument();
+    });
+
+    it("should render CompletionSummary when status is COMPLETED and allow exploring desktop and returning to summary", async () => {
+        vi.spyOn(cyberGameApi, "fetchCyberGameAccessStatus").mockResolvedValue({
+            gateEnabled: false,
+            menuVisible: true,
+            granted: true,
+        });
+        vi.spyOn(cyberGameApi, "fetchCyberGameSession").mockResolvedValue({
+            ...mockSession,
+            currentStage: 6,
+            completedStages: [1, 2, 3, 4, 5, 6],
+            status: "COMPLETED",
+            virtualTime: "17:00",
+            stage1PasswordSolved: true,
+            completedAt: "2026-01-01T17:00:00.000Z",
+        });
+
+        renderWithProviders(<CyberGame />);
+
+        expect(
+            await screen.findByTestId("cyber-game-completion-summary")
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole("heading", {
+                name: "17:00 — Cyber-Champion Shift Complete!",
+            })
+        ).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Explore Desktop" }));
+        expect(await screen.findByTestId("trendstore-os-shell")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "View Summary" }));
+        expect(
+            await screen.findByTestId("cyber-game-completion-summary")
+        ).toBeInTheDocument();
+    });
 });

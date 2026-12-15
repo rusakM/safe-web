@@ -1,11 +1,14 @@
 import type { FC } from "react";
 import { useTranslate } from "@tolgee/react";
 
+import PrimaryButton from "../../../../components/primary-button/primary-button";
 import type { ICyberGameSessionState } from "../../../../types/cyber-game";
 import type { IOsShellActions } from "../os-shell/os-shell";
 import Stage1AccountSecurity from "./stage1-account-security";
 import Stage2InvoicePanel from "./stage2-invoice-panel";
 import Stage3PrModule from "./stage3-pr-module";
+import Stage4HrReport from "./stage4-hr-report";
+import Stage5FirewallPanel from "./stage5-firewall-panel";
 import styles from "./stage-action-router.module.scss";
 
 export interface IStageActionRouterProps {
@@ -16,6 +19,7 @@ export interface IStageActionRouterProps {
         session: ICyberGameSessionState,
         bannerMessage: string
     ) => void;
+    onViewSummary?: () => void;
     onForbiddenError?: (error: unknown) => boolean;
 }
 
@@ -24,21 +28,32 @@ const StageActionRouter: FC<IStageActionRouterProps> = ({
     osActions,
     onSessionUpdate,
     onStageComplete,
+    onViewSummary,
     onForbiddenError,
 }) => {
     const { t } = useTranslate();
 
     if (session.status === "COMPLETED") {
         return (
-            <span
-                className={styles.stagePendingBadge}
-                data-testid="stage-completed-badge"
-            >
-                {t(
-                    "cyberGame.os.mission.completedBadge",
-                    "Shift Complete (17:00)"
+            <div className={styles.completedActions}>
+                <span
+                    className={styles.stagePendingBadge}
+                    data-testid="stage-completed-badge"
+                >
+                    {t(
+                        "cyberGame.os.mission.completedBadge",
+                        "Shift Complete (17:00)"
+                    )}
+                </span>
+                {onViewSummary && (
+                    <PrimaryButton color="violet" onClick={onViewSummary}>
+                        {t(
+                            "cyberGame.os.mission.viewSummary",
+                            "View Summary"
+                        )}
+                    </PrimaryButton>
                 )}
-            </span>
+            </div>
         );
     }
 
@@ -72,12 +87,28 @@ const StageActionRouter: FC<IStageActionRouterProps> = ({
                 />
             );
         case 4:
+            return (
+                <Stage4HrReport
+                    osActions={osActions}
+                    onSessionUpdate={onSessionUpdate}
+                    onStageComplete={onStageComplete}
+                    onForbiddenError={onForbiddenError}
+                />
+            );
         case 5:
+            return (
+                <Stage5FirewallPanel
+                    osActions={osActions}
+                    onSessionUpdate={onSessionUpdate}
+                    onStageComplete={onStageComplete}
+                    onForbiddenError={onForbiddenError}
+                />
+            );
         case 6:
             return (
                 <span
                     className={styles.stagePendingBadge}
-                    data-testid={`stage-${session.currentStage}-ready-badge`}
+                    data-testid="stage-6-ready-badge"
                 >
                     {t("cyberGame.stage.label", "Stage")}{" "}
                     {session.currentStage} —{" "}

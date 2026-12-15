@@ -7,8 +7,10 @@ import PrimaryButton from "../../components/primary-button/primary-button";
 import Spinner from "../../components/spinner/spinner.component";
 import { constantsUrls } from "../../helpers/constants";
 import type { ICyberGameSessionState } from "../../types/cyber-game";
+import CompletionSummary from "./components/completion-summary/completion-summary";
 import OsShell from "./components/os-shell/os-shell";
 import StageActionRouter from "./components/stages/stage-action-router";
+import Stage6Quarantine from "./components/stages/stage6-quarantine";
 import { useCyberGameSession } from "./hooks/use-cyber-game-session";
 import styles from "./cyber-game.module.scss";
 
@@ -32,21 +34,41 @@ const CyberGame: FC = () => {
     const [stageBannerMessage, setStageBannerMessage] = useState<string | null>(
         null
     );
+    const [isExploringCompletedDesktop, setIsExploringCompletedDesktop] =
+        useState<boolean>(false);
 
     const handleBackToSafeWeb = useCallback(() => {
         navigate(constantsUrls.Main.courses);
     }, [navigate]);
 
+    const handleSessionUpdate = useCallback(
+        (nextSession: ICyberGameSessionState) => {
+            if (
+                nextSession.currentStage === 1 &&
+                nextSession.resetCount > (session?.resetCount ?? 0)
+            ) {
+                setStageBannerMessage(null);
+                setIsExploringCompletedDesktop(false);
+            }
+            setSession(nextSession);
+        },
+        [session?.resetCount, setSession]
+    );
+
     const handleStageComplete = useCallback(
         (nextSession: ICyberGameSessionState, bannerMessage: string) => {
             setSession(nextSession);
             setStageBannerMessage(bannerMessage);
+            if (nextSession.status === "COMPLETED") {
+                setIsExploringCompletedDesktop(false);
+            }
         },
         [setSession]
     );
 
     const handleResetClick = useCallback(() => {
         setStageBannerMessage(null);
+        setIsExploringCompletedDesktop(false);
         void handleReset();
     }, [handleReset]);
 
@@ -120,11 +142,42 @@ const CyberGame: FC = () => {
         );
     }
 
+    if (session.status === "COMPLETED" && !isExploringCompletedDesktop) {
+        return (
+            <div className={styles.cyberGamePage}>
+                <CompletionSummary
+                    session={session}
+                    isResetting={isResetting}
+                    onPlayAgain={handleResetClick}
+                    onExploreDesktop={() =>
+                        setIsExploringCompletedDesktop(true)
+                    }
+                    onBackToSafeWeb={handleBackToSafeWeb}
+                />
+            </div>
+        );
+    }
+
+    if (session.currentStage === 6 && session.status === "IN_PROGRESS") {
+        return (
+            <div className={styles.cyberGamePage}>
+                <Stage6Quarantine
+                    key={`stage6-${session.resetCount}`}
+                    session={session}
+                    onSessionUpdate={handleSessionUpdate}
+                    onStageComplete={handleStageComplete}
+                    onBackToSafeWeb={handleBackToSafeWeb}
+                    onForbiddenError={handleForbiddenError}
+                />
+            </div>
+        );
+    }
+
     return (
         <div className={styles.cyberGamePage}>
             <OsShell
                 session={session}
-                onSessionChange={setSession}
+                onSessionChange={handleSessionUpdate}
                 onReset={handleResetClick}
                 isResetting={isResetting}
                 onBackToSafeWeb={handleBackToSafeWeb}
@@ -139,8 +192,11 @@ const CyberGame: FC = () => {
                     <StageActionRouter
                         session={session}
                         osActions={osActions}
-                        onSessionUpdate={setSession}
+                        onSessionUpdate={handleSessionUpdate}
                         onStageComplete={handleStageComplete}
+                        onViewSummary={() =>
+                            setIsExploringCompletedDesktop(false)
+                        }
                         onForbiddenError={handleForbiddenError}
                     />
                 )}

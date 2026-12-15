@@ -221,6 +221,39 @@ describe('services/cyberGame.service.ts', () => {
             });
         });
 
+        it('should set stage6StartedAt when resuming stage 6 IN_PROGRESS session without stage6StartedAt', async () => {
+            const existing: Model.ICyberGameSession = {
+                _id: 'sess-6',
+                playerId: 'user-1',
+                currentStage: 6,
+                completedStages: [1, 2, 3, 4, 5],
+                status: 'IN_PROGRESS',
+                virtualTime: '16:45',
+                stage1PasswordSolved: true,
+                totpSecret: 'SECRET',
+                stage6StartedAt: null,
+                stage6CriticalErrors: 0,
+                stage6StepProgress: 0,
+                totalErrors: 0,
+                resetCount: 0,
+                startedAt: new Date('2026-01-01T09:00:00.000Z'),
+                completedAt: null,
+            };
+
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existing,
+                ...payload,
+            }));
+
+            const result = await Helpers.getOrCreateSession('user-1');
+
+            expect(updateSpy).toHaveBeenCalledWith('sess-6', { stage6StartedAt: expect.any(Date) });
+            expect(result.currentStage).toBe(6);
+            expect(result.stage6StartedAt).not.toBeNull();
+            expect(result.stage6RemainingSeconds).toBeGreaterThan(0);
+        });
+
         it('should create a new session with defaults if not found', async () => {
             vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(null);
             const createSpy = vi.spyOn(DB, 'create').mockImplementation(async (payload) => ({
@@ -642,6 +675,409 @@ describe('services/cyberGame.service.ts', () => {
             expect(result.session.currentStage).toBe(4);
             expect(result.session.virtualTime).toBe('13:30');
             expect(result.session.completedStages).toEqual([1, 2, 3]);
+        });
+    });
+
+    describe('Stage 4: processStage4Report', () => {
+        const makeStage4Session = (overrides: Partial<Model.ICyberGameSession> = {}): Model.ICyberGameSession => ({
+            _id: 'sess-1',
+            playerId: 'user-1',
+            currentStage: 4,
+            completedStages: [1, 2, 3],
+            status: 'IN_PROGRESS',
+            virtualTime: '13:30',
+            stage1PasswordSolved: true,
+            totpSecret: 'SECRET',
+            stage6StartedAt: null,
+            stage6CriticalErrors: 0,
+            stage6StepProgress: 0,
+            totalErrors: 0,
+            resetCount: 0,
+            startedAt: new Date('2026-01-01T09:00:00.000Z'),
+            completedAt: null,
+            ...overrides,
+        });
+
+        it('should reject with INVALID_STAGE when currentStage is not 4', async () => {
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(
+                makeStage4Session({ currentStage: 3 }) as unknown as Model.IDBCyberGameSession
+            );
+
+            await expect(
+                Helpers.processStage4Report('user-1', {
+                    category: 'exclusion',
+                    fakeHandle: '@art_dirrector',
+                })
+            ).rejects.toMatchObject({
+                name: 'INVALID_STAGE',
+                httpCode: 400,
+            });
+        });
+
+        it('should fail with invalidCategory when category is not exclusion', async () => {
+            const existing = makeStage4Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage4Report('user-1', {
+                category: 'spam',
+                fakeHandle: '@art_dirrector',
+            });
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage4.feedback.invalidCategory');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should fail with realDirectorHandle when reporting @Art_Director', async () => {
+            const existing = makeStage4Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage4Report('user-1', {
+                category: 'Exclusion',
+                fakeHandle: '@Art_Director',
+            });
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage4.feedback.realDirectorHandle');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should fail with invalidHandle when reporting unrelated handle', async () => {
+            const existing = makeStage4Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage4Report('user-1', {
+                category: 'exclusion',
+                fakeHandle: 'someone_else',
+            });
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage4.feedback.invalidHandle');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should advance to stage 5 (15:00) on valid Exclusion + @Art_Dirrector', async () => {
+            const existing = makeStage4Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existing,
+                ...payload,
+            }));
+
+            const result = await Helpers.processStage4Report('user-1', {
+                category: 'Exclusion',
+                fakeHandle: '  @Art_Dirrector  ',
+            });
+
+            expect(updateSpy).toHaveBeenCalledWith('sess-1', {
+                currentStage: 5,
+                virtualTime: '15:00',
+                completedStages: [1, 2, 3, 4],
+            });
+            expect(result.valid).toBe(true);
+            expect(result.feedbackKey).toBe('cyberGame.stage4.feedback.completed');
+            expect(result.session.currentStage).toBe(5);
+            expect(result.session.virtualTime).toBe('15:00');
+            expect(result.session.completedStages).toEqual([1, 2, 3, 4]);
+        });
+    });
+
+    describe('Stage 5: processStage5Incident', () => {
+        const makeStage5Session = (overrides: Partial<Model.ICyberGameSession> = {}): Model.ICyberGameSession => ({
+            _id: 'sess-1',
+            playerId: 'user-1',
+            currentStage: 5,
+            completedStages: [1, 2, 3, 4],
+            status: 'IN_PROGRESS',
+            virtualTime: '15:00',
+            stage1PasswordSolved: true,
+            totpSecret: 'SECRET',
+            stage6StartedAt: null,
+            stage6CriticalErrors: 0,
+            stage6StepProgress: 0,
+            totalErrors: 0,
+            resetCount: 0,
+            startedAt: new Date('2026-01-01T09:00:00.000Z'),
+            completedAt: null,
+            ...overrides,
+        });
+
+        it('should reject with INVALID_STAGE when currentStage is not 5', async () => {
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(
+                makeStage5Session({ currentStage: 4 }) as unknown as Model.IDBCyberGameSession
+            );
+
+            await expect(
+                Helpers.processStage5Incident('user-1', {
+                    tags: ['open_wifi', 'mitm', 'credential_stuffing'],
+                    maliciousIp: '198.51.100.73',
+                })
+            ).rejects.toMatchObject({
+                name: 'INVALID_STAGE',
+                httpCode: 400,
+            });
+        });
+
+        it('should fail with invalidTags when tags are missing or contain extra tags', async () => {
+            const existing = makeStage5Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const tooManyResult = await Helpers.processStage5Incident('user-1', {
+                tags: ['open_wifi', 'mitm', 'credential_stuffing', 'ddos'],
+                maliciousIp: '198.51.100.73',
+            });
+
+            expect(tooManyResult.valid).toBe(false);
+            expect(tooManyResult.feedbackKey).toBe('cyberGame.stage5.feedback.invalidTags');
+            expect(tooManyResult.session.totalErrors).toBe(1);
+        });
+
+        it('should fail with whitelistedIp when blocking 192.0.2.x', async () => {
+            const existing = makeStage5Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage5Incident('user-1', {
+                tags: ['Open Wi-Fi', 'MITM', 'credential-stuffing'],
+                maliciousIp: '192.0.2.15',
+            });
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage5.feedback.whitelistedIp');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should fail with invalidIp when IP is not 198.51.100.73', async () => {
+            const existing = makeStage5Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage5Incident('user-1', {
+                tags: ['open_wifi', 'mitm', 'credential_stuffing'],
+                maliciousIp: '203.0.113.42',
+            });
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage5.feedback.invalidIp');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should advance to stage 6 (16:45), set stage6StartedAt and stage6RemainingSeconds > 0', async () => {
+            const existing = makeStage5Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existing,
+                ...payload,
+            }));
+
+            const result = await Helpers.processStage5Incident('user-1', {
+                tags: ['Open Wi-Fi', 'MITM', 'credential stuffing'],
+                maliciousIp: ' 198.51.100.73 ',
+            });
+
+            expect(updateSpy).toHaveBeenCalledWith(
+                'sess-1',
+                expect.objectContaining({
+                    currentStage: 6,
+                    virtualTime: '16:45',
+                    stage6StartedAt: expect.any(Date),
+                    stage6CriticalErrors: 0,
+                    stage6StepProgress: 0,
+                    completedStages: [1, 2, 3, 4, 5],
+                })
+            );
+            expect(result.valid).toBe(true);
+            expect(result.feedbackKey).toBe('cyberGame.stage5.feedback.completed');
+            expect(result.session.currentStage).toBe(6);
+            expect(result.session.virtualTime).toBe('16:45');
+            expect(result.session.stage6StartedAt).not.toBeNull();
+            expect(result.session.stage6RemainingSeconds).toBeGreaterThan(0);
+            expect(result.session.completedStages).toEqual([1, 2, 3, 4, 5]);
+        });
+    });
+
+    describe('Stage 6: processStage6Command', () => {
+        const makeStage6Session = (overrides: Partial<Model.ICyberGameSession> = {}): Model.ICyberGameSession => ({
+            _id: 'sess-1',
+            playerId: 'user-1',
+            currentStage: 6,
+            completedStages: [1, 2, 3, 4, 5],
+            status: 'IN_PROGRESS',
+            virtualTime: '16:45',
+            stage1PasswordSolved: true,
+            totpSecret: 'SECRET',
+            stage6StartedAt: new Date(),
+            stage6CriticalErrors: 0,
+            stage6StepProgress: 0,
+            totalErrors: 0,
+            resetCount: 0,
+            startedAt: new Date('2026-01-01T09:00:00.000Z'),
+            completedAt: null,
+            ...overrides,
+        });
+
+        it('should reject with INVALID_STAGE when currentStage is not 6 or status is COMPLETED', async () => {
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(
+                makeStage6Session({ status: 'COMPLETED' }) as unknown as Model.IDBCyberGameSession
+            );
+
+            await expect(
+                Helpers.processStage6Command('user-1', { command: 'DISCONNECT_NETWORK' })
+            ).rejects.toMatchObject({
+                name: 'INVALID_STAGE',
+                httpCode: 400,
+            });
+        });
+
+        it('should trigger critical error 1 without BSOD on SCAN_AND_FIX or RESTORE_BACKUPS before DISCONNECT_NETWORK', async () => {
+            const existingScareware = makeStage6Session({ stage6CriticalErrors: 0, stage6StepProgress: 0 });
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existingScareware as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existingScareware, ...payload }));
+
+            const scarewareResult = await Helpers.processStage6Command('user-1', { command: 'SCAN_AND_FIX' });
+
+            expect(scarewareResult.valid).toBe(false);
+            expect(scarewareResult.criticalError).toBe(true);
+            expect(scarewareResult.triggeredBsod).toBe(false);
+            expect(scarewareResult.feedbackKey).toBe('cyberGame.stage6.feedback.scarewareError');
+            expect(scarewareResult.session.stage6CriticalErrors).toBe(1);
+            expect(scarewareResult.session.totalErrors).toBe(1);
+
+            const existingLateral = makeStage6Session({ stage6CriticalErrors: 0, stage6StepProgress: 0 });
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existingLateral as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existingLateral, ...payload }));
+
+            const lateralResult = await Helpers.processStage6Command('user-1', { command: 'RESTORE_BACKUPS' });
+
+            expect(lateralResult.valid).toBe(false);
+            expect(lateralResult.criticalError).toBe(true);
+            expect(lateralResult.triggeredBsod).toBe(false);
+            expect(lateralResult.feedbackKey).toBe('cyberGame.stage6.feedback.lateralMovementError');
+            expect(lateralResult.session.stage6CriticalErrors).toBe(1);
+        });
+
+        it('should trigger BSOD and full reset to stage 1 (09:00, resetCount + 1) on 2nd critical error', async () => {
+            const existing = makeStage6Session({ stage6CriticalErrors: 1, stage6StepProgress: 1, resetCount: 2 });
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existing,
+                ...payload,
+            }));
+
+            const result = await Helpers.processStage6Command('user-1', { command: 'PAY_RANSOM' });
+
+            expect(updateSpy).toHaveBeenCalledWith(
+                'sess-1',
+                expect.objectContaining({
+                    currentStage: 1,
+                    virtualTime: '09:00',
+                    completedStages: [],
+                    status: 'IN_PROGRESS',
+                    stage6CriticalErrors: 0,
+                    stage6StepProgress: 0,
+                    resetCount: 3,
+                })
+            );
+            expect(result.valid).toBe(false);
+            expect(result.criticalError).toBe(true);
+            expect(result.triggeredBsod).toBe(true);
+            expect(result.feedbackKey).toBe('cyberGame.stage6.feedback.ransomPaymentError');
+            expect(result.session.currentStage).toBe(1);
+            expect(result.session.virtualTime).toBe('09:00');
+            expect(result.session.resetCount).toBe(3);
+        });
+
+        it('should trigger BSOD and reset to stage 1 when 5-minute timer expires (> 300s)', async () => {
+            vi.useFakeTimers();
+            const start = new Date('2026-01-01T16:45:00.000Z');
+            vi.setSystemTime(new Date(start.getTime() + 301 * 1000));
+
+            const existing = makeStage6Session({ stage6StartedAt: start, resetCount: 0 });
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage6Command('user-1', { command: 'DISCONNECT_NETWORK' });
+
+            expect(result.valid).toBe(false);
+            expect(result.criticalError).toBe(true);
+            expect(result.triggeredBsod).toBe(true);
+            expect(result.feedbackKey).toBe('cyberGame.stage6.feedback.timeoutBsod');
+            expect(result.session.currentStage).toBe(1);
+            expect(result.session.virtualTime).toBe('09:00');
+            expect(result.session.resetCount).toBe(1);
+        });
+
+        it('should return incompleteCertReport without incrementing criticalErrors when certReport is incomplete', async () => {
+            const existing = makeStage6Session({ stage6StepProgress: 3, stage6CriticalErrors: 1, totalErrors: 2 });
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update');
+
+            const result = await Helpers.processStage6Command('user-1', {
+                command: 'SEND_CERT_REPORT',
+                certReport: {
+                    summary: 'short',
+                    affectedAsset: 'PC',
+                    actionsTaken: [],
+                },
+            });
+
+            expect(updateSpy).not.toHaveBeenCalled();
+            expect(result.valid).toBe(false);
+            expect(result.criticalError).toBe(false);
+            expect(result.triggeredBsod).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage6.feedback.incompleteCertReport');
+            expect(result.session.stage6CriticalErrors).toBe(1);
+            expect(result.session.totalErrors).toBe(2);
+        });
+
+        it('should complete the game (17:00, COMPLETED, [1..6]) after all 4 steps and valid CERT report', async () => {
+            let currentSession = makeStage6Session({ stage6StepProgress: 0 });
+
+            vi.spyOn(DB.Find, 'byIndex').mockImplementation(
+                async () => currentSession as unknown as Model.IDBCyberGameSession
+            );
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => {
+                currentSession = { ...currentSession, ...payload };
+                return currentSession;
+            });
+
+            const step1 = await Helpers.processStage6Command('user-1', { command: 'DISCONNECT_NETWORK' });
+            expect(step1.valid).toBe(true);
+            expect(step1.feedbackKey).toBe('cyberGame.stage6.feedback.step1Complete');
+            expect(step1.session.stage6StepProgress).toBe(1);
+
+            const step2 = await Helpers.processStage6Command('user-1', { command: 'FORCE_QUIT' });
+            expect(step2.valid).toBe(true);
+            expect(step2.feedbackKey).toBe('cyberGame.stage6.feedback.step2Complete');
+            expect(step2.session.stage6StepProgress).toBe(2);
+
+            const step3 = await Helpers.processStage6Command('user-1', { command: 'RESTORE_BACKUPS' });
+            expect(step3.valid).toBe(true);
+            expect(step3.feedbackKey).toBe('cyberGame.stage6.feedback.step3Complete');
+            expect(step3.session.stage6StepProgress).toBe(3);
+
+            const step4 = await Helpers.processStage6Command('user-1', {
+                command: 'SEND_CERT_REPORT',
+                certReport: {
+                    summary: 'Isolated workstation from network, terminated ransomware process, restored clean backup.',
+                    affectedAsset: 'Workstation-HR-04',
+                    actionsTaken: ['DISCONNECT_NETWORK', 'FORCE_QUIT', 'RESTORE_BACKUPS'],
+                },
+            });
+
+            expect(step4.valid).toBe(true);
+            expect(step4.criticalError).toBe(false);
+            expect(step4.triggeredBsod).toBe(false);
+            expect(step4.feedbackKey).toBe('cyberGame.stage6.feedback.completed');
+            expect(step4.session.status).toBe('COMPLETED');
+            expect(step4.session.virtualTime).toBe('17:00');
+            expect(step4.session.stage6StepProgress).toBe(4);
+            expect(step4.session.completedStages).toEqual([1, 2, 3, 4, 5, 6]);
+            expect(step4.session.completedAt).not.toBeNull();
         });
     });
 });

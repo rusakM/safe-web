@@ -1,6 +1,7 @@
 import Joi from 'joi';
 import { NextFunction, Request, Response } from 'express';
 
+import { STAGE_6_ALL_COMMANDS } from '../../core/constants/cyberGameSolutions';
 import * as errorAdapter from '../../core/errorAdapter';
 
 function validateRequestBody(schema: Joi.ObjectSchema, entity: string, req: Request, next: NextFunction) {
@@ -56,4 +57,39 @@ export const validateStage3Correction = (req: Request, _res: Response, next: Nex
     });
 
     return validateRequestBody(schema, 'Cyber game stage 3 correction', req, next);
+};
+
+export const validateStage4Report = (req: Request, _res: Response, next: NextFunction) => {
+    const schema = Joi.object().keys({
+        category: Joi.string().trim().min(1).max(64).required(),
+        fakeHandle: Joi.string().trim().min(1).max(128).required(),
+    });
+
+    return validateRequestBody(schema, 'Cyber game stage 4 report', req, next);
+};
+
+export const validateStage5Incident = (req: Request, _res: Response, next: NextFunction) => {
+    const schema = Joi.object().keys({
+        tags: Joi.array().items(Joi.string().trim().min(1).max(64)).required(),
+        maliciousIp: Joi.string().trim().min(1).max(64).required(),
+    });
+
+    return validateRequestBody(schema, 'Cyber game stage 5 incident', req, next);
+};
+
+export const validateStage6Command = (req: Request, _res: Response, next: NextFunction) => {
+    const schema = Joi.object().keys({
+        command: Joi.string()
+            .valid(...STAGE_6_ALL_COMMANDS)
+            .required(),
+        certReport: Joi.object()
+            .keys({
+                summary: Joi.string().allow('').max(2000).optional(),
+                affectedAsset: Joi.string().allow('').max(255).optional(),
+                actionsTaken: Joi.array().items(Joi.string().allow('').max(255)).optional(),
+            })
+            .optional(),
+    });
+
+    return validateRequestBody(schema, 'Cyber game stage 6 command', req, next);
 };

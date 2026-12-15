@@ -1,5 +1,12 @@
 @use "@styles/colors.scss" as *;
 
+.completedActions {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .stagePendingBadge {
     display: inline-flex;
     align-items: center;

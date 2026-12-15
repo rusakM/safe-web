@@ -7,6 +7,9 @@ import {
     validateStage1Passphrase,
     validateStage2Action,
     validateStage3Correction,
+    validateStage4Report,
+    validateStage5Incident,
+    validateStage6Command,
     validateVerifyAccessCode,
 } from '../middlewares/validators/cyberGame';
 import { cyberGameService } from '../services';
@@ -18,6 +21,9 @@ import {
     IStage1PassphraseRequest,
     IStage2ActionRequest,
     IStage3CorrectionRequest,
+    IStage4ReportRequest,
+    IStage5IncidentRequest,
+    IStage6CommandRequest,
 } from '../shared/cyber-game.contract';
 import { appResponse, appRoute } from '../shared/route';
 import { security } from '../shared/security';
@@ -99,6 +105,24 @@ async function submitStage3Correction(req: Request, res: Response) {
     return executeCyberGameAction(res, () => cyberGameService.Helpers.processStage3Correction(userId, payload));
 }
 
+async function submitStage4Report(req: Request, res: Response) {
+    const userId = req.params.userId?.toString() ?? '';
+    const payload = req.body as IStage4ReportRequest;
+    return executeCyberGameAction(res, () => cyberGameService.Helpers.processStage4Report(userId, payload));
+}
+
+async function submitStage5Incident(req: Request, res: Response) {
+    const userId = req.params.userId?.toString() ?? '';
+    const payload = req.body as IStage5IncidentRequest;
+    return executeCyberGameAction(res, () => cyberGameService.Helpers.processStage5Incident(userId, payload));
+}
+
+async function submitStage6Command(req: Request, res: Response) {
+    const userId = req.params.userId?.toString() ?? '';
+    const payload = req.body as IStage6CommandRequest;
+    return executeCyberGameAction(res, () => cyberGameService.Helpers.processStage6Command(userId, payload));
+}
+
 export default function setup(router: Router) {
     const routes = appRoute.getMap().cyberGame;
 
@@ -145,5 +169,29 @@ export default function setup(router: Router) {
         requireCyberGameAccess,
         validateStage3Correction,
         submitStage3Correction
+    );
+
+    router.post(
+        routes.stage4Report,
+        security.validateAuthenticatedRequest,
+        requireCyberGameAccess,
+        validateStage4Report,
+        submitStage4Report
+    );
+
+    router.post(
+        routes.stage5Incident,
+        security.validateAuthenticatedRequest,
+        requireCyberGameAccess,
+        validateStage5Incident,
+        submitStage5Incident
+    );
+
+    router.post(
+        routes.stage6Command,
+        security.validateAuthenticatedRequest,
+        requireCyberGameAccess,
+        validateStage6Command,
+        submitStage6Command
     );
 }

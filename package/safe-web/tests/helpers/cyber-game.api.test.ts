@@ -13,6 +13,9 @@ import {
     submitStage1Passphrase,
     submitStage2Action,
     submitStage3Correction,
+    submitStage4Report,
+    submitStage5Incident,
+    submitStage6Command,
     verifyCyberGameAccessCode,
 } from "../../src/helpers/cyber-game.api";
 import {
@@ -259,6 +262,83 @@ describe("cyber-game.api", () => {
             },
             "POST",
             { [CYBER_GAME_ACCESS_HEADER]: "tok-stage23" }
+        );
+    });
+
+    it("submits stage 4 report, stage 5 incident, and stage 6 command with cyber game headers", async () => {
+        setStoredCyberGameToken("tok-stage456");
+        const sendSpy = vi.spyOn(Api, "sendData").mockResolvedValue({
+            valid: true,
+            feedbackKey: "ok",
+            session: {
+                currentStage: 6,
+                completedStages: [1, 2, 3, 4, 5, 6],
+                status: "COMPLETED",
+                virtualTime: "17:00",
+                stage1PasswordSolved: true,
+                stage6StartedAt: "2026-01-01T16:45:00.000Z",
+                stage6RemainingSeconds: 200,
+                stage6CriticalErrors: 0,
+                stage6StepProgress: 4,
+                totalErrors: 0,
+                resetCount: 0,
+                startedAt: "2026-01-01T09:00:00.000Z",
+                completedAt: "2026-01-01T17:00:00.000Z",
+            },
+        });
+
+        await submitStage4Report({
+            category: "exclusion",
+            fakeHandle: "@Art_Dirrector",
+        });
+        expect(sendSpy).toHaveBeenNthCalledWith(
+            1,
+            "/api/cyber-game/stage/4/report",
+            {
+                category: "exclusion",
+                fakeHandle: "@Art_Dirrector",
+            },
+            "POST",
+            { [CYBER_GAME_ACCESS_HEADER]: "tok-stage456" }
+        );
+
+        await submitStage5Incident({
+            tags: ["open_wifi", "mitm", "credential_stuffing"],
+            maliciousIp: "198.51.100.73",
+        });
+        expect(sendSpy).toHaveBeenNthCalledWith(
+            2,
+            "/api/cyber-game/stage/5/incident",
+            {
+                tags: ["open_wifi", "mitm", "credential_stuffing"],
+                maliciousIp: "198.51.100.73",
+            },
+            "POST",
+            { [CYBER_GAME_ACCESS_HEADER]: "tok-stage456" }
+        );
+
+        const certReport = {
+            affectedAsset: "TrendStore Customer DB & Workstations",
+            actionsTaken: [
+                "Disconnected network",
+                "Force-quit malware",
+                "Restored clean backups",
+            ],
+            summary: "Isolated workstation and restored clean backups.",
+        };
+        await submitStage6Command({
+            command: "SEND_CERT_REPORT",
+            certReport,
+        });
+        expect(sendSpy).toHaveBeenNthCalledWith(
+            3,
+            "/api/cyber-game/stage/6/command",
+            {
+                command: "SEND_CERT_REPORT",
+                certReport,
+            },
+            "POST",
+            { [CYBER_GAME_ACCESS_HEADER]: "tok-stage456" }
         );
     });
 });

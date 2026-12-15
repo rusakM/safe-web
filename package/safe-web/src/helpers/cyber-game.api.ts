@@ -9,6 +9,10 @@ import {
     type IStage1PassphraseResponse,
     type IStage2ActionRequest,
     type IStage3CorrectionRequest,
+    type IStage4ReportRequest,
+    type IStage5IncidentRequest,
+    type IStage6CommandRequest,
+    type IStage6CommandResponse,
     type IStageActionResponse,
 } from "../types/cyber-game";
 
@@ -187,6 +191,48 @@ export function submitStage3Correction(
 ): Promise<IStageActionResponse> {
     return Api.sendData<IStageActionResponse>(
         constantsUrls.CyberGame.stage3Correction,
+        payload,
+        "POST",
+        getCyberGameHeaders()
+    );
+}
+
+/**
+ * Submits Stage 4 HR cyberbullying category classification and impersonating handle.
+ */
+export function submitStage4Report(
+    payload: IStage4ReportRequest
+): Promise<IStageActionResponse> {
+    return Api.sendData<IStageActionResponse>(
+        constantsUrls.CyberGame.stage4Report,
+        payload,
+        "POST",
+        getCyberGameHeaders()
+    );
+}
+
+/**
+ * Submits Stage 5 incident classification tags and malicious IP address.
+ */
+export function submitStage5Incident(
+    payload: IStage5IncidentRequest
+): Promise<IStageActionResponse> {
+    return Api.sendData<IStageActionResponse>(
+        constantsUrls.CyberGame.stage5Incident,
+        payload,
+        "POST",
+        getCyberGameHeaders()
+    );
+}
+
+/**
+ * Submits Stage 6 quarantine containment command (and optional CERT/CSIRT report).
+ */
+export function submitStage6Command(
+    payload: IStage6CommandRequest
+): Promise<IStage6CommandResponse> {
+    return Api.sendData<IStage6CommandResponse>(
+        constantsUrls.CyberGame.stage6Command,
         payload,
         "POST",
         getCyberGameHeaders()

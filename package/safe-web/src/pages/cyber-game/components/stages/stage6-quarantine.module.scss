@@ -1,0 +1,805 @@
+@use "@styles/colors.scss" as *;
+@use "@styles/breakpoints.scss" as *;
+@use "@styles/fonts.scss" as *;
+@use "@styles/mixins.scss" as *;
+
+$quarantine-bg: #11090c;
+$quarantine-panel: #1c1014;
+$quarantine-border: #63242b;
+$bsod-blue: #0a46a8;
+$bsod-blue-dark: #072f75;
+
+@keyframes scarewarePulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba($red-button, 0.55);
+        border-color: $red-button;
+    }
+    50% {
+        box-shadow: 0 0 22px 4px rgba($red-button, 0.35);
+        border-color: $red-button-hover;
+    }
+}
+
+.quarantineShell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    background: radial-gradient(
+        circle at top right,
+        rgba($red-button, 0.14),
+        $quarantine-bg 58%
+    );
+    color: $white;
+    font-family: $lato, sans-serif;
+    overflow: hidden;
+}
+
+.topBar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 14px;
+    background-color: $quarantine-panel;
+    border-bottom: 1px solid $quarantine-border;
+    flex-shrink: 0;
+
+    @media (min-width: $desktop) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 24px;
+    }
+}
+
+.topBarLeft,
+.topBarRight {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    @media (min-width: $desktop) {
+        gap: 12px;
+    }
+}
+
+.backButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid $grey-border;
+    border-radius: 20px;
+    padding: 5px 12px;
+    cursor: pointer;
+    color: $glass;
+    font-family: $lato, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 0.2s ease;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: $glass6;
+        }
+    }
+}
+
+.backIcon {
+    width: 13px;
+    height: 13px;
+}
+
+.headerBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background-color: rgba($red-button, 0.18);
+    border: 1px solid $red-button;
+    color: $white;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.pulseDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: $red-button;
+}
+
+.countdownBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 68px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background-color: $dark-glass;
+    border: 1px solid $red-button;
+    color: $white;
+    font-family: monospace;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.countdownUrgent {
+    background-color: rgba($red-button, 0.28);
+    color: $red-button-hover;
+}
+
+.errorCounterBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background-color: $dark-glass;
+    border: 1px solid $quarantine-border;
+    color: $glass;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.legendButton {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background-color: rgba($violet-dark, 0.25);
+    border: 1px solid $violet-border;
+    color: $white;
+    font-family: $lato, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: rgba($violet-dark, 0.4);
+        }
+    }
+}
+
+.workspace {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    box-sizing: border-box;
+
+    @media (min-width: $desktop) {
+        display: grid;
+        grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+        align-items: start;
+        gap: 20px;
+        padding: 20px 24px;
+    }
+}
+
+.leftColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.scarewarePopup {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 10px;
+    background-color: #270e12;
+    border: 2px solid $red-button;
+    animation: scarewarePulse 1.6s infinite ease-in-out;
+}
+
+.scarewareHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.scarewareTag {
+    display: inline-flex;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background-color: $red-button;
+    color: $white;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+
+.scarewareTitle {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 22px;
+    color: $white;
+}
+
+.scarewareBody {
+    margin: 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: $glass;
+}
+
+.scarewareTrapButton {
+    padding: 11px 16px;
+    border: none;
+    border-radius: 8px;
+    background-color: $red-button;
+    color: $white;
+    font-family: $lato, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    @include desktop-hover {
+        &:hover:not(:disabled) {
+            background-color: $red-button-hover;
+        }
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+}
+
+.ransomCard {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 10px;
+    background-color: $quarantine-panel;
+    border: 1px solid $quarantine-border;
+}
+
+.ransomHeader {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: $red-button-hover;
+}
+
+.ransomTitle {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: $white;
+}
+
+.lockedFileList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lockedFileItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background-color: rgba($black, 0.35);
+    border: 1px solid rgba($red-button, 0.35);
+    color: $red-button-hover;
+    font-size: 12px;
+
+    code {
+        color: $glass;
+    }
+}
+
+.ransomVerse {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 8px;
+    background-color: rgba($black, 0.4);
+    border-left: 3px solid $red-button;
+    font-size: 13px;
+    line-height: 20px;
+    color: $glass;
+
+    p {
+        margin: 0;
+    }
+
+    strong {
+        color: $white;
+        text-decoration: underline;
+        text-decoration-color: rgba($red-button-hover, 0.7);
+    }
+}
+
+.ransomDemand {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background-color: rgba($red-button, 0.14);
+    border: 1px solid rgba($red-button, 0.5);
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 700;
+    color: $white;
+}
+
+.consoleSection {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 12px;
+    background-color: $quarantine-panel;
+    border: 1px solid $quarantine-border;
+
+    @media (min-width: $desktop) {
+        padding: 20px;
+    }
+}
+
+.consoleHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    @media (min-width: $desktop) {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+    }
+}
+
+.consoleTitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: $white;
+
+    @media (min-width: $desktop) {
+        font-size: 20px;
+    }
+}
+
+.consoleSubtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: $glass;
+}
+
+.progressBadge {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background-color: rgba($correct-answer, 0.18);
+    border: 1px solid $correct-answer;
+    color: $white;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.errorAlert {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: rgba($red-button, 0.18);
+    border: 1px solid $red-button;
+    color: $white;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.successAlert {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: rgba($correct-answer, 0.18);
+    border: 1px solid $correct-answer;
+    color: $white;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.voltageGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+
+    @media (min-width: $desktop) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+.voltageButton {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    min-height: 76px;
+    padding: 12px;
+    border-radius: 8px;
+    background-color: $grey;
+    border: 1px solid rgba($grey-border, 0.65);
+    color: $white;
+    font-family: $lato, sans-serif;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    @include desktop-hover {
+        &:hover:not(:disabled) {
+            background-color: rgba($violet-dark, 0.2);
+            border-color: $violet-border;
+        }
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.72;
+    }
+}
+
+.voltageButtonCompleted {
+    background-color: rgba($correct-answer, 0.22);
+    border-color: $correct-answer;
+    opacity: 1;
+
+    &:disabled {
+        opacity: 1;
+    }
+}
+
+.voltageLabel {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    padding-right: 18px;
+}
+
+.voltageCode {
+    font-family: monospace;
+    font-size: 11px;
+    color: $glass;
+}
+
+.completedCheck {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    color: $correct-answer;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/* BSOD Screen */
+.bsodScreen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 24px 16px;
+    background: linear-gradient(160deg, $bsod-blue, $bsod-blue-dark);
+    color: $white;
+    font-family: $lato, sans-serif;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+.bsodContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 660px;
+    width: 100%;
+}
+
+.bsodFace {
+    font-size: 64px;
+    line-height: 1;
+    font-weight: 700;
+}
+
+.bsodCode {
+    margin: 0;
+    font-family: monospace;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+
+    @media (min-width: $desktop) {
+        font-size: 28px;
+    }
+}
+
+.bsodSubtitle {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.bsodReason {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background-color: rgba($black, 0.25);
+    border: 1px solid rgba($white, 0.35);
+    font-size: 14px;
+    line-height: 21px;
+}
+
+.bsodActions {
+    margin-top: 8px;
+}
+
+/* Modals (Legend & CERT) */
+.legendModalBox,
+.certModalBox {
+    width: 100%;
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px 20px 24px;
+    background-color: $grey;
+    border: 1px solid $violet-border;
+    box-sizing: border-box;
+
+    @media (min-width: $desktop) {
+        padding: 32px 30px 28px;
+    }
+}
+
+.legendModalBody,
+.certModalBody {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    font-family: $lato, sans-serif;
+    color: $white;
+}
+
+.modalHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 28px;
+}
+
+.modalBadge {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background-color: rgba($violet-dark, 0.25);
+    border: 1px solid $violet-border;
+    color: $violet-border;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.modalTitle {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: $white;
+}
+
+.modalDesc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: $glass;
+}
+
+.legendPageNav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+}
+
+.legendPageButton {
+    padding: 6px 12px;
+    border-radius: 6px;
+    background-color: $grey;
+    border: 1px solid $violet-border;
+    color: $white;
+    font-family: $lato, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+}
+
+.legendPageIndicator {
+    font-size: 13px;
+    font-weight: 700;
+    color: $glass;
+}
+
+.legendPageCard {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 10px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+}
+
+.legendPageTitle {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: $violet-border;
+}
+
+.legendBlockHeading {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: $white;
+}
+
+.legendBlockParagraph {
+    margin: 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: $glass;
+}
+
+.legendBlockList {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 19px;
+    color: $glass;
+}
+
+.legendCallout {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: rgba($red-button, 0.14);
+    border: 1px solid $red-button;
+}
+
+.legendCalloutTitle {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: $white;
+    margin-bottom: 4px;
+}
+
+.legendCalloutText {
+    margin: 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: $glass;
+}
+
+.legendTableScroll {
+    overflow-x: auto;
+}
+
+.legendTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+
+    th,
+    td {
+        padding: 8px 10px;
+        border: 1px solid rgba($grey-border, 0.5);
+        text-align: left;
+        color: $glass;
+    }
+
+    th {
+        background-color: $grey;
+        color: $white;
+        font-weight: 700;
+    }
+
+    code {
+        color: $violet-border;
+    }
+}
+
+.inputGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.fieldLabel {
+    font-size: 14px;
+    font-weight: 700;
+    color: $white;
+}
+
+.certSection {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 8px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+}
+
+.certCheckboxList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.summaryTextarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: $dark-glass;
+    border: 1px solid $grey-border;
+    color: $white;
+    font-family: $lato, sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    resize: vertical;
+    box-sizing: border-box;
+
+    &:focus {
+        outline: none;
+        border-color: $violet-border;
+    }
+}
+
+.certFooter {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    @media (min-width: $desktop) {
+        flex-direction: row;
+        justify-content: flex-end;
+    }
+}

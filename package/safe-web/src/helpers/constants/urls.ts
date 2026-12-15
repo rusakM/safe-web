@@ -48,6 +48,9 @@ export const CyberGame = {
     stage1Mfa: "/api/cyber-game/stage/1/mfa",
     stage2Action: "/api/cyber-game/stage/2/action",
     stage3Correction: "/api/cyber-game/stage/3/correction",
+    stage4Report: "/api/cyber-game/stage/4/report",
+    stage5Incident: "/api/cyber-game/stage/5/incident",
+    stage6Command: "/api/cyber-game/stage/6/command",
 };
 
 export const Simulation = {
