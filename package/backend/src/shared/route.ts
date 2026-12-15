@@ -52,6 +52,10 @@ export namespace appRoute {
                 verifyAccess: `${servicesPrefix.api}/cyber-game/access/verify`,
                 session: `${servicesPrefix.api}/cyber-game/session`,
                 resetSession: `${servicesPrefix.api}/cyber-game/session/reset`,
+                stage1Passphrase: `${servicesPrefix.api}/cyber-game/stage/1/passphrase`,
+                stage1Mfa: `${servicesPrefix.api}/cyber-game/stage/1/mfa`,
+                stage2Action: `${servicesPrefix.api}/cyber-game/stage/2/action`,
+                stage3Correction: `${servicesPrefix.api}/cyber-game/stage/3/correction`,
             },
             materials: {
                 get: `${servicesPrefix.api}/materials`,

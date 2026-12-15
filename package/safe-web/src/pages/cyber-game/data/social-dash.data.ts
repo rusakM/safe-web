@@ -1,3 +1,4 @@
+import { constantsUrls } from "../../../helpers/constants";
 import type { TCyberGameStage } from "../../../types/cyber-game";
 
 export interface ISocialAuthorMeta {
@@ -80,7 +81,7 @@ export const SOCIAL_POSTS: ISocialPost[] = [
         timestamp: "11:42 • Going Viral",
         content:
             "SHOCKING!! This is how TrendStore's 'eco' dyes are made! Toxic waste dumped straight into the local river THIS WEEK! Boycott @TrendStore!",
-        imageUrl: "/cyber-game/river-incident.jpg",
+        imageUrl: constantsUrls.CyberGame.cdnAssets("river-incident.jpg"),
         imageAlt: "Alleged industrial river discharge photo shared by @GreenTruthNow_Official",
         imageDownloadFilename: "river-incident.jpg",
         sharesCount: 4820,

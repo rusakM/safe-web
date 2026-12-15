@@ -26,6 +26,8 @@ import SocialDashApp from "../apps/socialdash-app";
 import TeamChatApp from "../apps/teamchat-app";
 import {
     AppIcon,
+    CloseIcon,
+    LockIcon,
     ShowDesktopIcon,
     StartGridIcon,
     TileSideBySideIcon,
@@ -47,7 +49,18 @@ export type { TCyberAppId } from "./window-manager";
 export interface ICloudDriveTarget {
     folderId: TCloudFolderId;
     docId: string;
+    pageIndex?: number;
     requestKey: number;
+}
+
+export interface IOsShellActions {
+    openApp: (appId: TCyberAppId) => void;
+    openCloudDoc: (
+        folderId: TCloudFolderId,
+        docId: string,
+        pageIndex?: number
+    ) => void;
+    tileApps: (left: TCyberAppId, right: TCyberAppId) => void;
 }
 
 export interface IOsShellProps {
@@ -57,6 +70,10 @@ export interface IOsShellProps {
     isResetting: boolean;
     onBackToSafeWeb: () => void;
     stageActionPanel?: ReactNode;
+    renderStageActionPanel?: (actions: IOsShellActions) => ReactNode;
+    lockedAppIds?: TCyberAppId[];
+    stageBannerMessage?: string | null;
+    onDismissStageBanner?: () => void;
 }
 
 const OsShell: FC<IOsShellProps> = ({
@@ -65,9 +82,18 @@ const OsShell: FC<IOsShellProps> = ({
     isResetting,
     onBackToSafeWeb,
     stageActionPanel,
+    renderStageActionPanel,
+    lockedAppIds,
+    stageBannerMessage,
+    onDismissStageBanner,
 }) => {
     const { t } = useTranslate();
     const { isDesktop } = useDeviceType();
+
+    const lockedAppSet = useMemo(
+        () => new Set<TCyberAppId>(lockedAppIds ?? []),
+        [lockedAppIds]
+    );
 
     const [windows, dispatchWindows] = useReducer(
         windowManagerReducer,
@@ -250,12 +276,13 @@ const OsShell: FC<IOsShellProps> = ({
                 : 0;
 
         return {
-            mailbox: unreadEmails,
-            teamchat: hasNewChat,
-            socialdash: hasSocialAlert,
-            clouddrive: hasDriveAlert,
+            mailbox: lockedAppSet.has("mailbox") ? 0 : unreadEmails,
+            teamchat: lockedAppSet.has("teamchat") ? 0 : hasNewChat,
+            socialdash: lockedAppSet.has("socialdash") ? 0 : hasSocialAlert,
+            clouddrive: lockedAppSet.has("clouddrive") ? 0 : hasDriveAlert,
         };
     }, [
+        lockedAppSet,
         readEmailIdsForReset,
         session.currentStage,
         session.resetCount,
@@ -311,9 +338,12 @@ const OsShell: FC<IOsShellProps> = ({
     const openVisibleApps = useMemo(
         () =>
             APP_ORDER.filter(
-                (appId) => windows[appId].isOpen && !windows[appId].isMinimized
+                (appId) =>
+                    !lockedAppSet.has(appId) &&
+                    windows[appId].isOpen &&
+                    !windows[appId].isMinimized
             ),
-        [windows]
+        [lockedAppSet, windows]
     );
 
     const areTwoWindowsTiled = useMemo(() => {
@@ -327,12 +357,18 @@ const OsShell: FC<IOsShellProps> = ({
     }, [openVisibleApps, windows]);
 
     const handleDesktopOpenApp = (appId: TCyberAppId) => {
+        if (lockedAppSet.has(appId)) {
+            return;
+        }
         markAppVisited(appId);
         dispatchWindows({ type: "OPEN_OR_FOCUS", appId });
         setIsStartMenuOpen(false);
     };
 
     const handleTaskbarAppClick = (appId: TCyberAppId) => {
+        if (lockedAppSet.has(appId)) {
+            return;
+        }
         markAppVisited(appId);
 
         if (!isDesktop) {
@@ -358,10 +394,14 @@ const OsShell: FC<IOsShellProps> = ({
         folderId: TCloudFolderId,
         docId: string
     ) => {
+        if (lockedAppSet.has("clouddrive")) {
+            return;
+        }
         markAppVisited("clouddrive");
         setCloudDriveTarget((prev) => ({
             folderId,
             docId,
+            pageIndex: 0,
             requestKey: (prev?.requestKey ?? 0) + 1,
         }));
 
@@ -377,14 +417,87 @@ const OsShell: FC<IOsShellProps> = ({
         setMobileActiveApp("clouddrive");
     };
 
+    const osActions = useMemo<IOsShellActions>(
+        () => ({
+            openApp: (appId: TCyberAppId) => {
+                if (lockedAppSet.has(appId)) {
+                    return;
+                }
+                markAppVisited(appId);
+                if (isDesktop) {
+                    dispatchWindows({ type: "OPEN_OR_FOCUS", appId });
+                    return;
+                }
+                setMobileActiveApp(appId);
+            },
+            openCloudDoc: (
+                folderId: TCloudFolderId,
+                docId: string,
+                pageIndex = 0
+            ) => {
+                if (lockedAppSet.has("clouddrive")) {
+                    return;
+                }
+                markAppVisited("clouddrive");
+                setCloudDriveTarget((prev) => ({
+                    folderId,
+                    docId,
+                    pageIndex,
+                    requestKey: (prev?.requestKey ?? 0) + 1,
+                }));
+                if (isDesktop) {
+                    dispatchWindows({
+                        type: "OPEN_OR_FOCUS",
+                        appId: "clouddrive",
+                    });
+                    return;
+                }
+                setMobileActiveApp("clouddrive");
+            },
+            tileApps: (left: TCyberAppId, right: TCyberAppId) => {
+                if (lockedAppSet.has(left) || lockedAppSet.has(right)) {
+                    return;
+                }
+                markAppVisited(left);
+                markAppVisited(right);
+                if (isDesktop) {
+                    dispatchWindows({
+                        type: "TILE",
+                        leftAppId: left,
+                        rightAppId: right,
+                    });
+                    return;
+                }
+                setMobileActiveApp(right);
+            },
+        }),
+        [isDesktop, lockedAppSet, markAppVisited]
+    );
+
+    const resolvedStageActionPanel = renderStageActionPanel
+        ? renderStageActionPanel(osActions)
+        : stageActionPanel;
+
     const handleTileSideBySide = () => {
-        const leftAppId: TCyberAppId = topActiveAppId ?? "mailbox";
+        const leftAppId: TCyberAppId =
+            topActiveAppId && !lockedAppSet.has(topActiveAppId)
+                ? topActiveAppId
+                : "mailbox";
         const otherVisibleApp = openVisibleApps
             .filter((appId) => appId !== leftAppId)
             .sort((a, b) => windows[b].zIndex - windows[a].zIndex)[0];
-        const rightAppId: TCyberAppId =
-            otherVisibleApp ??
-            (leftAppId === "clouddrive" ? "mailbox" : "clouddrive");
+        const preferredRight: TCyberAppId =
+            leftAppId === "clouddrive" ? "mailbox" : "clouddrive";
+        const fallbackRight = !lockedAppSet.has(preferredRight)
+            ? preferredRight
+            : APP_ORDER.find(
+                  (appId) => appId !== leftAppId && !lockedAppSet.has(appId)
+              ) ?? preferredRight;
+        const rightAppId: TCyberAppId = otherVisibleApp ?? fallbackRight;
+
+        if (lockedAppSet.has(leftAppId) || lockedAppSet.has(rightAppId)) {
+            return;
+        }
 
         markAppVisited(leftAppId);
         markAppVisited(rightAppId);
@@ -463,10 +576,47 @@ const OsShell: FC<IOsShellProps> = ({
                         currentStage={session.currentStage}
                         initialFolderId={cloudDriveTarget?.folderId}
                         initialDocId={cloudDriveTarget?.docId}
+                        initialPageIndex={cloudDriveTarget?.pageIndex}
                     />
                 );
         }
     };
+
+    const renderStageBanner = () => {
+        if (!stageBannerMessage) {
+            return null;
+        }
+        return (
+            <div
+                className={styles.stageBanner}
+                role="status"
+                aria-live="polite"
+                data-testid="os-stage-banner"
+            >
+                <span className={styles.stageBannerDot} aria-hidden="true" />
+                <span className={styles.stageBannerText}>
+                    {stageBannerMessage}
+                </span>
+                {onDismissStageBanner && (
+                    <button
+                        type="button"
+                        className={styles.stageBannerClose}
+                        onClick={onDismissStageBanner}
+                        aria-label={t(
+                            "cyberGame.os.dismissBanner",
+                            "Dismiss notification"
+                        )}
+                    >
+                        <CloseIcon size={12} />
+                    </button>
+                )}
+            </div>
+        );
+    };
+
+    const activeMobileApp: TCyberAppId = lockedAppSet.has(mobileActiveApp)
+        ? "mailbox"
+        : mobileActiveApp;
 
     if (!isDesktop) {
         return (
@@ -540,18 +690,20 @@ const OsShell: FC<IOsShellProps> = ({
                         </h1>
                         <p className={styles.missionDesc}>{missionCopy.desc}</p>
                     </div>
-                    {stageActionPanel && (
+                    {resolvedStageActionPanel && (
                         <div className={styles.missionActionSlot}>
-                            {stageActionPanel}
+                            {resolvedStageActionPanel}
                         </div>
                     )}
                 </section>
 
+                {renderStageBanner()}
+
                 <main className={styles.mobileWorkspace}>
                     <section
                         className={styles.appWindow}
-                        aria-label={appLabels[mobileActiveApp]}
-                        data-testid={`os-window-${mobileActiveApp}`}
+                        aria-label={appLabels[activeMobileApp]}
+                        data-testid={`os-window-${activeMobileApp}`}
                     >
                         <header className={styles.windowTitleBar}>
                             <div className={styles.windowTitleLeft}>
@@ -560,17 +712,17 @@ const OsShell: FC<IOsShellProps> = ({
                                     aria-hidden="true"
                                 >
                                     <AppIcon
-                                        appId={mobileActiveApp}
+                                        appId={activeMobileApp}
                                         size={16}
                                     />
                                 </span>
                                 <span className={styles.windowTitle}>
-                                    {appLabels[mobileActiveApp]}
+                                    {appLabels[activeMobileApp]}
                                 </span>
                             </div>
                         </header>
                         <div className={styles.windowBody}>
-                            {renderAppContent(mobileActiveApp)}
+                            {renderAppContent(activeMobileApp)}
                         </div>
                     </section>
                 </main>
@@ -583,7 +735,8 @@ const OsShell: FC<IOsShellProps> = ({
                     )}
                 >
                     {APP_ORDER.map((appId) => {
-                        const isOpen = mobileActiveApp === appId;
+                        const isLocked = lockedAppSet.has(appId);
+                        const isOpen = !isLocked && activeMobileApp === appId;
                         const badgeCount = appBadges[appId];
 
                         return (
@@ -592,24 +745,41 @@ const OsShell: FC<IOsShellProps> = ({
                                 type="button"
                                 className={`${styles.mobileDockButton} ${
                                     isOpen ? styles.mobileDockButtonActive : ""
+                                } ${
+                                    isLocked ? styles.mobileDockButtonLocked : ""
                                 }`}
                                 onClick={() => handleTaskbarAppClick(appId)}
                                 aria-pressed={isOpen}
+                                aria-disabled={isLocked ? "true" : undefined}
+                                title={
+                                    isLocked
+                                        ? t(
+                                              "cyberGame.os.appLocked",
+                                              "Locked until MFA setup is complete"
+                                          )
+                                        : undefined
+                                }
                             >
                                 <AppIcon appId={appId} size={20} />
                                 <span className={styles.taskbarAppName}>
                                     {appLabels[appId]}
                                 </span>
-                                {badgeCount > 0 && (
-                                    <span
-                                        className={styles.appBadge}
-                                        aria-label={`${badgeCount} ${t(
-                                            "cyberGame.os.alertsCount",
-                                            "alerts"
-                                        )}`}
-                                    >
-                                        {badgeCount}
+                                {isLocked ? (
+                                    <span className={styles.lockedBadge}>
+                                        <LockIcon size={11} />
                                     </span>
+                                ) : (
+                                    badgeCount > 0 && (
+                                        <span
+                                            className={styles.appBadge}
+                                            aria-label={`${badgeCount} ${t(
+                                                "cyberGame.os.alertsCount",
+                                                "alerts"
+                                            )}`}
+                                        >
+                                            {badgeCount}
+                                        </span>
+                                    )
                                 )}
                             </button>
                         );
@@ -637,9 +807,9 @@ const OsShell: FC<IOsShellProps> = ({
                     )}
                 </div>
 
-                {stageActionPanel && (
+                {resolvedStageActionPanel && (
                     <div className={styles.missionActionSlot}>
-                        {stageActionPanel}
+                        {resolvedStageActionPanel}
                     </div>
                 )}
 
@@ -654,6 +824,8 @@ const OsShell: FC<IOsShellProps> = ({
                         : t("cyberGame.os.mission.collapse", "Collapse")}
                 </button>
             </section>
+
+            {renderStageBanner()}
 
             <main
                 ref={desktopStageRef}
@@ -681,27 +853,52 @@ const OsShell: FC<IOsShellProps> = ({
                     )}
                 >
                     {APP_ORDER.map((appId) => {
+                        const isLocked = lockedAppSet.has(appId);
                         const badgeCount = appBadges[appId];
 
                         return (
                             <button
                                 key={appId}
                                 type="button"
-                                className={styles.desktopIconButton}
+                                className={`${styles.desktopIconButton} ${
+                                    isLocked ? styles.desktopIconLocked : ""
+                                }`}
                                 onClick={() => handleDesktopOpenApp(appId)}
+                                aria-disabled={isLocked ? "true" : undefined}
+                                title={
+                                    isLocked
+                                        ? t(
+                                              "cyberGame.os.appLocked",
+                                              "Locked until MFA setup is complete"
+                                          )
+                                        : undefined
+                                }
                             >
                                 <span className={styles.desktopIconTile}>
                                     <AppIcon appId={appId} size={28} />
-                                    {badgeCount > 0 && (
+                                    {isLocked ? (
                                         <span
-                                            className={styles.desktopIconBadge}
-                                            aria-label={`${badgeCount} ${t(
-                                                "cyberGame.os.alertsCount",
-                                                "alerts"
-                                            )}`}
+                                            className={
+                                                styles.desktopIconLockedBadge
+                                            }
+                                            aria-hidden="true"
                                         >
-                                            {badgeCount}
+                                            <LockIcon size={11} />
                                         </span>
+                                    ) : (
+                                        badgeCount > 0 && (
+                                            <span
+                                                className={
+                                                    styles.desktopIconBadge
+                                                }
+                                                aria-label={`${badgeCount} ${t(
+                                                    "cyberGame.os.alertsCount",
+                                                    "alerts"
+                                                )}`}
+                                            >
+                                                {badgeCount}
+                                            </span>
+                                        )
                                     )}
                                 </span>
                                 <span className={styles.desktopIconLabel}>
@@ -715,7 +912,11 @@ const OsShell: FC<IOsShellProps> = ({
                 <div className={styles.windowsLayer}>
                     {APP_ORDER.map((appId) => {
                         const windowState = windows[appId];
-                        if (!windowState.isOpen || windowState.isMinimized) {
+                        if (
+                            lockedAppSet.has(appId) ||
+                            !windowState.isOpen ||
+                            windowState.isMinimized
+                        ) {
                             return null;
                         }
 
@@ -786,6 +987,7 @@ const OsShell: FC<IOsShellProps> = ({
                                 </div>
 
                                 {APP_ORDER.map((appId) => {
+                                    const isLocked = lockedAppSet.has(appId);
                                     const badgeCount = appBadges[appId];
 
                                     return (
@@ -793,7 +995,14 @@ const OsShell: FC<IOsShellProps> = ({
                                             key={appId}
                                             type="button"
                                             role="menuitem"
-                                            className={styles.startMenuItem}
+                                            className={`${styles.startMenuItem} ${
+                                                isLocked
+                                                    ? styles.startMenuItemLocked
+                                                    : ""
+                                            }`}
+                                            aria-disabled={
+                                                isLocked ? "true" : undefined
+                                            }
                                             onClick={() =>
                                                 handleDesktopOpenApp(appId)
                                             }
@@ -809,12 +1018,18 @@ const OsShell: FC<IOsShellProps> = ({
                                                 />
                                                 <span>{appLabels[appId]}</span>
                                             </span>
-                                            {badgeCount > 0 && (
-                                                <span
-                                                    className={styles.appBadge}
-                                                >
-                                                    {badgeCount}
-                                                </span>
+                                            {isLocked ? (
+                                                <LockIcon size={13} />
+                                            ) : (
+                                                badgeCount > 0 && (
+                                                    <span
+                                                        className={
+                                                            styles.appBadge
+                                                        }
+                                                    >
+                                                        {badgeCount}
+                                                    </span>
+                                                )
                                             )}
                                         </button>
                                     );
@@ -865,17 +1080,22 @@ const OsShell: FC<IOsShellProps> = ({
                         )}
                     >
                         {APP_ORDER.map((appId) => {
+                            const isLocked = lockedAppSet.has(appId);
                             const win = windows[appId];
-                            const isTopActive = topActiveAppId === appId;
+                            const isTopActive =
+                                !isLocked && topActiveAppId === appId;
                             const badgeCount = appBadges[appId];
 
                             const buttonClasses = [
                                 styles.taskbarAppButton,
-                                win.isOpen ? styles.taskbarAppOpen : "",
+                                !isLocked && win.isOpen
+                                    ? styles.taskbarAppOpen
+                                    : "",
                                 isTopActive ? styles.taskbarAppActive : "",
-                                win.isOpen && win.isMinimized
+                                !isLocked && win.isOpen && win.isMinimized
                                     ? styles.taskbarAppMinimized
                                     : "",
+                                isLocked ? styles.taskbarAppLocked : "",
                             ]
                                 .filter(Boolean)
                                 .join(" ");
@@ -887,21 +1107,38 @@ const OsShell: FC<IOsShellProps> = ({
                                     className={buttonClasses}
                                     onClick={() => handleTaskbarAppClick(appId)}
                                     aria-pressed={isTopActive}
+                                    aria-disabled={
+                                        isLocked ? "true" : undefined
+                                    }
+                                    title={
+                                        isLocked
+                                            ? t(
+                                                  "cyberGame.os.appLocked",
+                                                  "Locked until MFA setup is complete"
+                                              )
+                                            : undefined
+                                    }
                                 >
                                     <AppIcon appId={appId} size={18} />
                                     <span className={styles.taskbarAppName}>
                                         {appLabels[appId]}
                                     </span>
-                                    {badgeCount > 0 && (
-                                        <span
-                                            className={styles.appBadge}
-                                            aria-label={`${badgeCount} ${t(
-                                                "cyberGame.os.alertsCount",
-                                                "alerts"
-                                            )}`}
-                                        >
-                                            {badgeCount}
+                                    {isLocked ? (
+                                        <span className={styles.lockedBadge}>
+                                            <LockIcon size={12} />
                                         </span>
+                                    ) : (
+                                        badgeCount > 0 && (
+                                            <span
+                                                className={styles.appBadge}
+                                                aria-label={`${badgeCount} ${t(
+                                                    "cyberGame.os.alertsCount",
+                                                    "alerts"
+                                                )}`}
+                                            >
+                                                {badgeCount}
+                                            </span>
+                                        )
                                     )}
                                 </button>
                             );

@@ -100,7 +100,9 @@ describe("Cyber Game Investigative Data Consistency", () => {
         expect(crisisPost?.author.accountAgeDays).toBe(12);
         expect(crisisPost?.author.followersCount).toBe(14);
         expect(crisisPost?.author.sourcesCited).toBe(false);
-        expect(crisisPost?.imageUrl).toBe("/cyber-game/river-incident.jpg");
+        expect(crisisPost?.imageUrl).toBe(
+            "/cdn/assets/cyber_game/river-incident.jpg"
+        );
     });
 
     it("deterministically generates firewall logs with exactly ONE successful non-whitelisted login (198.51.100.73)", () => {

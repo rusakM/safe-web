@@ -40,9 +40,14 @@ export const Main = {
 
 export const CyberGame = {
     access: "/api/cyber-game/access",
+    cdnAssets: (filename: string) => `/cdn/assets/cyber_game/${filename}`,
     verifyAccess: "/api/cyber-game/access/verify",
     session: "/api/cyber-game/session",
     resetSession: "/api/cyber-game/session/reset",
+    stage1Passphrase: "/api/cyber-game/stage/1/passphrase",
+    stage1Mfa: "/api/cyber-game/stage/1/mfa",
+    stage2Action: "/api/cyber-game/stage/2/action",
+    stage3Correction: "/api/cyber-game/stage/3/correction",
 };
 
 export const Simulation = {

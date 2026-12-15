@@ -6,6 +6,10 @@ import {
     type ICyberGameAccessStatus,
     type ICyberGameSessionState,
     type ICyberGameVerifyAccessResponse,
+    type IStage1PassphraseResponse,
+    type IStage2ActionRequest,
+    type IStage3CorrectionRequest,
+    type IStageActionResponse,
 } from "../types/cyber-game";
 
 /**
@@ -130,6 +134,60 @@ export function resetCyberGameSession(): Promise<ICyberGameSessionState> {
     return Api.sendData<ICyberGameSessionState>(
         constantsUrls.CyberGame.resetSession,
         {},
+        "POST",
+        getCyberGameHeaders()
+    );
+}
+
+/**
+ * Submits Stage 1 decoded 4-word passphrase for verification and MFA setup provisioning.
+ */
+export function submitStage1Passphrase(
+    passphrase: string
+): Promise<IStage1PassphraseResponse> {
+    return Api.sendData<IStage1PassphraseResponse>(
+        constantsUrls.CyberGame.stage1Passphrase,
+        { passphrase },
+        "POST",
+        getCyberGameHeaders()
+    );
+}
+
+/**
+ * Submits Stage 1 6-digit TOTP token to complete MFA enrollment and unlock the desktop.
+ */
+export function submitStage1Mfa(token: string): Promise<IStageActionResponse> {
+    return Api.sendData<IStageActionResponse>(
+        constantsUrls.CyberGame.stage1Mfa,
+        { token },
+        "POST",
+        getCyberGameHeaders()
+    );
+}
+
+/**
+ * Submits Stage 2 supplier invoice decision (PAY or BLOCK with domain).
+ */
+export function submitStage2Action(
+    payload: IStage2ActionRequest
+): Promise<IStageActionResponse> {
+    return Api.sendData<IStageActionResponse>(
+        constantsUrls.CyberGame.stage2Action,
+        payload,
+        "POST",
+        getCyberGameHeaders()
+    );
+}
+
+/**
+ * Submits Stage 3 CRAP test analysis, reverse-image-searched photo year, and PR correction statement.
+ */
+export function submitStage3Correction(
+    payload: IStage3CorrectionRequest
+): Promise<IStageActionResponse> {
+    return Api.sendData<IStageActionResponse>(
+        constantsUrls.CyberGame.stage3Correction,
+        payload,
         "POST",
         getCyberGameHeaders()
     );

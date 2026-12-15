@@ -1,4 +1,4 @@
-import { useCallback, type FC } from "react";
+import { useCallback, useState, type FC } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslate } from "@tolgee/react";
 
@@ -6,7 +6,9 @@ import CyberGameAccessModal from "../../components/cyber-game-access-modal/cyber
 import PrimaryButton from "../../components/primary-button/primary-button";
 import Spinner from "../../components/spinner/spinner.component";
 import { constantsUrls } from "../../helpers/constants";
+import type { ICyberGameSessionState } from "../../types/cyber-game";
 import OsShell from "./components/os-shell/os-shell";
+import StageActionRouter from "./components/stages/stage-action-router";
 import { useCyberGameSession } from "./hooks/use-cyber-game-session";
 import styles from "./cyber-game.module.scss";
 
@@ -24,11 +26,29 @@ const CyberGame: FC = () => {
         loadSession,
         handleAccessGranted,
         handleReset,
+        handleForbiddenError,
     } = useCyberGameSession();
+
+    const [stageBannerMessage, setStageBannerMessage] = useState<string | null>(
+        null
+    );
 
     const handleBackToSafeWeb = useCallback(() => {
         navigate(constantsUrls.Main.courses);
     }, [navigate]);
+
+    const handleStageComplete = useCallback(
+        (nextSession: ICyberGameSessionState, bannerMessage: string) => {
+            setSession(nextSession);
+            setStageBannerMessage(bannerMessage);
+        },
+        [setSession]
+    );
+
+    const handleResetClick = useCallback(() => {
+        setStageBannerMessage(null);
+        void handleReset();
+    }, [handleReset]);
 
     if (guardState === "checking") {
         return (
@@ -105,9 +125,25 @@ const CyberGame: FC = () => {
             <OsShell
                 session={session}
                 onSessionChange={setSession}
-                onReset={() => void handleReset()}
+                onReset={handleResetClick}
                 isResetting={isResetting}
                 onBackToSafeWeb={handleBackToSafeWeb}
+                lockedAppIds={
+                    session.currentStage === 1
+                        ? ["teamchat", "socialdash"]
+                        : []
+                }
+                stageBannerMessage={stageBannerMessage}
+                onDismissStageBanner={() => setStageBannerMessage(null)}
+                renderStageActionPanel={(osActions) => (
+                    <StageActionRouter
+                        session={session}
+                        osActions={osActions}
+                        onSessionUpdate={setSession}
+                        onStageComplete={handleStageComplete}
+                        onForbiddenError={handleForbiddenError}
+                    />
+                )}
             />
         </div>
     );

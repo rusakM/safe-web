@@ -96,6 +96,15 @@ describe("CyberGame Page", () => {
             expect(screen.getByText("TrendStore OS")).toBeInTheDocument();
             expect(screen.getByLabelText("Virtual clock")).toHaveTextContent("09:00");
             expect(screen.getByText(/1 \/ 6/)).toBeInTheDocument();
+            expect(
+                screen.getByRole("button", { name: "Unlock Account (09:00)" })
+            ).toBeInTheDocument();
+            const launcher = screen.getByRole("navigation", {
+                name: "TrendStore OS Applications",
+            });
+            expect(
+                launcher.querySelector('[aria-disabled="true"]')
+            ).toBeInTheDocument();
         });
     });
 

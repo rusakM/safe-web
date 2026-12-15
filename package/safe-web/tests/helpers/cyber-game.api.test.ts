@@ -9,6 +9,10 @@ import {
     isCyberGameForbiddenError,
     resetCyberGameSession,
     setStoredCyberGameToken,
+    submitStage1Mfa,
+    submitStage1Passphrase,
+    submitStage2Action,
+    submitStage3Correction,
     verifyCyberGameAccessCode,
 } from "../../src/helpers/cyber-game.api";
 import {
@@ -142,5 +146,119 @@ describe("cyber-game.api", () => {
         expect(isCyberGameForbiddenError({ response: { status: 403 } })).toBe(true);
         expect(isCyberGameForbiddenError({ httpCode: 500 })).toBe(false);
         expect(isCyberGameForbiddenError(null)).toBe(false);
+    });
+
+    it("submits stage 1 passphrase and MFA token with cyber game headers", async () => {
+        setStoredCyberGameToken("tok-stage1");
+        const baseSession: ICyberGameSessionState = {
+            currentStage: 1,
+            completedStages: [],
+            status: "IN_PROGRESS",
+            virtualTime: "09:00",
+            stage1PasswordSolved: false,
+            stage6StartedAt: null,
+            stage6RemainingSeconds: null,
+            stage6CriticalErrors: 0,
+            stage6StepProgress: 0,
+            totalErrors: 0,
+            resetCount: 0,
+            startedAt: "2026-01-01T09:00:00.000Z",
+            completedAt: null,
+        };
+
+        const sendSpy = vi
+            .spyOn(Api, "sendData")
+            .mockResolvedValueOnce({
+                valid: true,
+                feedbackKey: "cyberGame.stage1.passphrase.valid",
+                mfaSetup: {
+                    otpauthUrl: "otpauth://totp/TrendStore:analyst?secret=ABCD",
+                    qrDataUrl: "data:image/png;base64,QR",
+                    manualSecret: "ABCD",
+                },
+                session: { ...baseSession, stage1PasswordSolved: true },
+            })
+            .mockResolvedValueOnce({
+                valid: true,
+                feedbackKey: "cyberGame.stage1.mfa.valid",
+                session: {
+                    ...baseSession,
+                    currentStage: 2,
+                    completedStages: [1],
+                    virtualTime: "10:15",
+                    stage1PasswordSolved: true,
+                },
+            });
+
+        const passRes = await submitStage1Passphrase("safe guard cloud vault");
+        expect(passRes.valid).toBe(true);
+        expect(passRes.mfaSetup?.manualSecret).toBe("ABCD");
+        expect(sendSpy).toHaveBeenNthCalledWith(
+            1,
+            "/api/cyber-game/stage/1/passphrase",
+            { passphrase: "safe guard cloud vault" },
+            "POST",
+            { [CYBER_GAME_ACCESS_HEADER]: "tok-stage1" }
+        );
+
+        const mfaRes = await submitStage1Mfa("123456");
+        expect(mfaRes.valid).toBe(true);
+        expect(mfaRes.session.currentStage).toBe(2);
+        expect(sendSpy).toHaveBeenNthCalledWith(
+            2,
+            "/api/cyber-game/stage/1/mfa",
+            { token: "123456" },
+            "POST",
+            { [CYBER_GAME_ACCESS_HEADER]: "tok-stage1" }
+        );
+    });
+
+    it("submits stage 2 action and stage 3 correction with cyber game headers", async () => {
+        setStoredCyberGameToken("tok-stage23");
+        const sendSpy = vi.spyOn(Api, "sendData").mockResolvedValue({
+            valid: true,
+            feedbackKey: "ok",
+            session: {
+                currentStage: 3,
+                completedStages: [1, 2],
+                status: "IN_PROGRESS",
+                virtualTime: "11:45",
+                stage1PasswordSolved: true,
+                stage6StartedAt: null,
+                stage6RemainingSeconds: null,
+                stage6CriticalErrors: 0,
+                stage6StepProgress: 0,
+                totalErrors: 0,
+                resetCount: 0,
+                startedAt: "2026-01-01T09:00:00.000Z",
+                completedAt: null,
+            },
+        });
+
+        await submitStage2Action({ action: "BLOCK", domain: "eco-packag1ng.com" });
+        expect(sendSpy).toHaveBeenNthCalledWith(
+            1,
+            "/api/cyber-game/stage/2/action",
+            { action: "BLOCK", domain: "eco-packag1ng.com" },
+            "POST",
+            { [CYBER_GAME_ACCESS_HEADER]: "tok-stage23" }
+        );
+
+        await submitStage3Correction({
+            crapViolations: ["currency", "reliability", "authority", "purpose"],
+            originalYear: 2015,
+            statementId: "factual_correction_2015",
+        });
+        expect(sendSpy).toHaveBeenNthCalledWith(
+            2,
+            "/api/cyber-game/stage/3/correction",
+            {
+                crapViolations: ["currency", "reliability", "authority", "purpose"],
+                originalYear: 2015,
+                statementId: "factual_correction_2015",
+            },
+            "POST",
+            { [CYBER_GAME_ACCESS_HEADER]: "tok-stage23" }
+        );
     });
 });

@@ -17,6 +17,7 @@ export interface ICloudDriveAppProps {
     currentStage: TCyberGameStage;
     initialFolderId?: TCloudFolderId;
     initialDocId?: string;
+    initialPageIndex?: number;
 }
 
 type TFirewallStatusFilter = "ALL" | "SUCCESS" | "FAILED";
@@ -25,6 +26,7 @@ const CloudDriveApp: FC<ICloudDriveAppProps> = ({
     currentStage,
     initialFolderId = "security",
     initialDocId,
+    initialPageIndex = 0,
 }) => {
     const { t } = useTranslate();
 
@@ -33,7 +35,7 @@ const CloudDriveApp: FC<ICloudDriveAppProps> = ({
     const [selectedDocId, setSelectedDocId] = useState<string | null>(
         initialDocId ?? null
     );
-    const [pageIndex, setPageIndex] = useState<number>(0);
+    const [pageIndex, setPageIndex] = useState<number>(initialPageIndex);
     const [logStatusFilter, setLogStatusFilter] =
         useState<TFirewallStatusFilter>("ALL");
     const [logSearchQuery, setLogSearchQuery] = useState<string>("");

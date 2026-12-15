@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import jwt from 'jsonwebtoken';
 
 import { DB, Helpers, Model } from '../../src/services/cyberGame.service';
+import { generateTotpToken } from '../../src/helpers/totp';
 import { CYBER_GAME_STAGE_6_DURATION_SECONDS } from '../../src/shared/cyber-game.contract';
 
 describe('services/cyberGame.service.ts', () => {
@@ -184,6 +185,40 @@ describe('services/cyberGame.service.ts', () => {
             expect(result.currentStage).toBe(3);
             expect(result.virtualTime).toBe('11:45');
             expect(result).not.toHaveProperty('totpSecret');
+            expect(result.mfaSetup).toBeUndefined();
+        });
+
+        it('should include mfaSetup on F5 refresh when currentStage is 1 and stage1PasswordSolved is true', async () => {
+            const existing: Model.ICyberGameSession = {
+                _id: 'sess-1',
+                playerId: 'user-1',
+                currentStage: 1,
+                completedStages: [],
+                status: 'IN_PROGRESS',
+                virtualTime: '09:00',
+                stage1PasswordSolved: true,
+                totpSecret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+                stage6StartedAt: null,
+                stage6CriticalErrors: 0,
+                stage6StepProgress: 0,
+                totalErrors: 0,
+                resetCount: 0,
+                startedAt: new Date('2026-01-01T09:00:00.000Z'),
+                completedAt: null,
+            };
+
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+
+            const result = await Helpers.getOrCreateSession('user-1');
+
+            expect(result.currentStage).toBe(1);
+            expect(result.stage1PasswordSolved).toBe(true);
+            expect(result).not.toHaveProperty('totpSecret');
+            expect(result.mfaSetup).toEqual({
+                otpauthUrl: expect.stringContaining('otpauth://totp/TrendStore:'),
+                qrDataUrl: expect.stringMatching(/^data:image\/png;base64,/),
+                manualSecret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+            });
         });
 
         it('should create a new session with defaults if not found', async () => {
@@ -270,6 +305,343 @@ describe('services/cyberGame.service.ts', () => {
             expect(result.resetCount).toBe(3);
             expect(result.completedAt).toBeNull();
             expect(result).not.toHaveProperty('totpSecret');
+        });
+    });
+
+    describe('Stage 1: verifyStage1Passphrase & verifyStage1Mfa', () => {
+        const makeStage1Session = (overrides: Partial<Model.ICyberGameSession> = {}): Model.ICyberGameSession => ({
+            _id: 'sess-1',
+            playerId: 'user-1',
+            currentStage: 1,
+            completedStages: [],
+            status: 'IN_PROGRESS',
+            virtualTime: '09:00',
+            stage1PasswordSolved: false,
+            totpSecret: '',
+            stage6StartedAt: null,
+            stage6CriticalErrors: 0,
+            stage6StepProgress: 0,
+            totalErrors: 0,
+            resetCount: 0,
+            startedAt: new Date('2026-01-01T09:00:00.000Z'),
+            completedAt: null,
+            ...overrides,
+        });
+
+        it('should reject verifyStage1Passphrase with INVALID_STAGE when currentStage is not 1', async () => {
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(
+                makeStage1Session({ currentStage: 2 }) as unknown as Model.IDBCyberGameSession
+            );
+
+            await expect(Helpers.verifyStage1Passphrase('user-1', 'safe guard cyber vault')).rejects.toMatchObject({
+                name: 'INVALID_STAGE',
+                httpCode: 400,
+            });
+        });
+
+        it('should increment totalErrors and return invalidPassphrase on wrong passphrase', async () => {
+            const existing = makeStage1Session({ totalErrors: 1 });
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existing,
+                ...payload,
+            }));
+
+            const result = await Helpers.verifyStage1Passphrase('user-1', 'wrong password');
+
+            expect(updateSpy).toHaveBeenCalledWith('sess-1', { totalErrors: 2 });
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage1.feedback.invalidPassphrase');
+            expect(result.mfaSetup).toBeUndefined();
+            expect(result.session.totalErrors).toBe(2);
+            expect(result.session).not.toHaveProperty('totpSecret');
+        });
+
+        it('should accept normalized passphrase, generate Base32 secret and return mfaSetup', async () => {
+            const existing = makeStage1Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existing,
+                ...payload,
+            }));
+
+            const result = await Helpers.verifyStage1Passphrase('user-1', '  Safe-Guard_Cyber   VAULT  ');
+
+            expect(updateSpy).toHaveBeenCalledWith(
+                'sess-1',
+                expect.objectContaining({
+                    stage1PasswordSolved: true,
+                    totpSecret: expect.stringMatching(/^[A-Z2-7]{32}$/),
+                })
+            );
+            expect(result.valid).toBe(true);
+            expect(result.feedbackKey).toBe('cyberGame.stage1.feedback.passphraseAccepted');
+            expect(result.mfaSetup).toBeDefined();
+            expect(result.mfaSetup?.qrDataUrl).toMatch(/^data:image\/png;base64,/);
+            expect(result.session.mfaSetup).toEqual(result.mfaSetup);
+            expect(result.session.stage1PasswordSolved).toBe(true);
+            expect(result.session).not.toHaveProperty('totpSecret');
+        });
+
+        it('should reject verifyStage1Mfa with INVALID_STAGE when stage1PasswordSolved is false', async () => {
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(
+                makeStage1Session({ stage1PasswordSolved: false, totpSecret: '' }) as unknown as Model.IDBCyberGameSession
+            );
+
+            await expect(Helpers.verifyStage1Mfa('user-1', '123456')).rejects.toMatchObject({
+                name: 'INVALID_STAGE',
+                httpCode: 400,
+            });
+        });
+
+        it('should increment totalErrors and keep mfaSetup on invalid TOTP token', async () => {
+            const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+            const existing = makeStage1Session({ stage1PasswordSolved: true, totpSecret: secret, totalErrors: 0 });
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existing,
+                ...payload,
+            }));
+
+            const validToken = generateTotpToken(secret);
+            const wrongToken = validToken === '000000' ? '000001' : '000000';
+
+            const result = await Helpers.verifyStage1Mfa('user-1', wrongToken);
+
+            expect(updateSpy).toHaveBeenCalledWith('sess-1', { totalErrors: 1 });
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage1.feedback.invalidMfa');
+            expect(result.session.totalErrors).toBe(1);
+            expect(result.session.mfaSetup?.manualSecret).toBe(secret);
+            expect(result.session).not.toHaveProperty('totpSecret');
+        });
+
+        it('should advance to stage 2 (10:15) and omit mfaSetup on valid TOTP token', async () => {
+            const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+            const existing = makeStage1Session({ stage1PasswordSolved: true, totpSecret: secret });
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existing,
+                ...payload,
+            }));
+
+            const validToken = generateTotpToken(secret);
+            const result = await Helpers.verifyStage1Mfa('user-1', validToken);
+
+            expect(updateSpy).toHaveBeenCalledWith('sess-1', {
+                currentStage: 2,
+                virtualTime: '10:15',
+                completedStages: [1],
+            });
+            expect(result.valid).toBe(true);
+            expect(result.feedbackKey).toBe('cyberGame.stage1.feedback.completed');
+            expect(result.session.currentStage).toBe(2);
+            expect(result.session.virtualTime).toBe('10:15');
+            expect(result.session.completedStages).toEqual([1]);
+            expect(result.session.mfaSetup).toBeUndefined();
+            expect(result.session).not.toHaveProperty('totpSecret');
+        });
+    });
+
+    describe('Stage 2: processStage2Action', () => {
+        const makeStage2Session = (overrides: Partial<Model.ICyberGameSession> = {}): Model.ICyberGameSession => ({
+            _id: 'sess-1',
+            playerId: 'user-1',
+            currentStage: 2,
+            completedStages: [1],
+            status: 'IN_PROGRESS',
+            virtualTime: '10:15',
+            stage1PasswordSolved: true,
+            totpSecret: 'SECRET',
+            stage6StartedAt: null,
+            stage6CriticalErrors: 0,
+            stage6StepProgress: 0,
+            totalErrors: 0,
+            resetCount: 0,
+            startedAt: new Date('2026-01-01T09:00:00.000Z'),
+            completedAt: null,
+            ...overrides,
+        });
+
+        it('should reject with INVALID_STAGE when currentStage is not 2', async () => {
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(
+                makeStage2Session({ currentStage: 1 }) as unknown as Model.IDBCyberGameSession
+            );
+
+            await expect(Helpers.processStage2Action('user-1', 'BLOCK', 'eco-packag1ng.com')).rejects.toMatchObject({
+                name: 'INVALID_STAGE',
+                httpCode: 400,
+            });
+        });
+
+        it('should increment totalErrors and return paidScammer when action is PAY', async () => {
+            const existing = makeStage2Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage2Action('user-1', 'PAY');
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage2.feedback.paidScammer');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should increment totalErrors and return blockedLegitDomain when blocking eco-packaging.com', async () => {
+            const existing = makeStage2Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage2Action('user-1', 'BLOCK', 'https://eco-packaging.com/invoice');
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage2.feedback.blockedLegitDomain');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should increment totalErrors and return invalidDomain when blocking unrelated domain', async () => {
+            const existing = makeStage2Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage2Action('user-1', 'BLOCK', 'unknown-vendor.org');
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage2.feedback.invalidDomain');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should advance to stage 3 (11:45) when blocking typosquatted eco-packag1ng.com', async () => {
+            const existing = makeStage2Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existing,
+                ...payload,
+            }));
+
+            const result = await Helpers.processStage2Action('user-1', 'BLOCK', 'mailto:billing@eco-packag1ng.com');
+
+            expect(updateSpy).toHaveBeenCalledWith('sess-1', {
+                currentStage: 3,
+                virtualTime: '11:45',
+                completedStages: [1, 2],
+            });
+            expect(result.valid).toBe(true);
+            expect(result.feedbackKey).toBe('cyberGame.stage2.feedback.completed');
+            expect(result.session.currentStage).toBe(3);
+            expect(result.session.virtualTime).toBe('11:45');
+            expect(result.session.completedStages).toEqual([1, 2]);
+        });
+    });
+
+    describe('Stage 3: processStage3Correction', () => {
+        const makeStage3Session = (overrides: Partial<Model.ICyberGameSession> = {}): Model.ICyberGameSession => ({
+            _id: 'sess-1',
+            playerId: 'user-1',
+            currentStage: 3,
+            completedStages: [1, 2],
+            status: 'IN_PROGRESS',
+            virtualTime: '11:45',
+            stage1PasswordSolved: true,
+            totpSecret: 'SECRET',
+            stage6StartedAt: null,
+            stage6CriticalErrors: 0,
+            stage6StepProgress: 0,
+            totalErrors: 0,
+            resetCount: 0,
+            startedAt: new Date('2026-01-01T09:00:00.000Z'),
+            completedAt: null,
+            ...overrides,
+        });
+
+        it('should reject with INVALID_STAGE when currentStage is not 3', async () => {
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(
+                makeStage3Session({ currentStage: 2 }) as unknown as Model.IDBCyberGameSession
+            );
+
+            await expect(
+                Helpers.processStage3Correction('user-1', {
+                    crapViolations: ['authority', 'currency'],
+                    originalYear: 2015,
+                    statementId: 'factual_correction_2015',
+                })
+            ).rejects.toMatchObject({
+                name: 'INVALID_STAGE',
+                httpCode: 400,
+            });
+        });
+
+        it('should fail with invalidCrap when authority or currency is missing', async () => {
+            const existing = makeStage3Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage3Correction('user-1', {
+                crapViolations: ['authority'],
+                originalYear: 2015,
+                statementId: 'factual_correction_2015',
+            });
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage3.feedback.invalidCrap');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should fail with invalidYear when originalYear is not 2015', async () => {
+            const existing = makeStage3Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage3Correction('user-1', {
+                crapViolations: ['authority', 'currency'],
+                originalYear: 2024,
+                statementId: 'factual_correction_2015',
+            });
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage3.feedback.invalidYear');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should fail with invalidStatement when statementId is wrong', async () => {
+            const existing = makeStage3Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({ ...existing, ...payload }));
+
+            const result = await Helpers.processStage3Correction('user-1', {
+                crapViolations: ['authority', 'currency'],
+                originalYear: 2015,
+                statementId: 'deny_everything',
+            });
+
+            expect(result.valid).toBe(false);
+            expect(result.feedbackKey).toBe('cyberGame.stage3.feedback.invalidStatement');
+            expect(result.session.totalErrors).toBe(1);
+        });
+
+        it('should advance to stage 4 (13:30) when CRAP, year 2015, and statementId are valid', async () => {
+            const existing = makeStage3Session();
+            vi.spyOn(DB.Find, 'byIndex').mockResolvedValueOnce(existing as unknown as Model.IDBCyberGameSession);
+            const updateSpy = vi.spyOn(DB, 'update').mockImplementation(async (_id, payload) => ({
+                ...existing,
+                ...payload,
+            }));
+
+            const result = await Helpers.processStage3Correction('user-1', {
+                crapViolations: ['Authority', 'Currency'],
+                originalYear: 2015,
+                statementId: 'factual_correction_2015',
+            });
+
+            expect(updateSpy).toHaveBeenCalledWith('sess-1', {
+                currentStage: 4,
+                virtualTime: '13:30',
+                completedStages: [1, 2, 3],
+            });
+            expect(result.valid).toBe(true);
+            expect(result.feedbackKey).toBe('cyberGame.stage3.feedback.completed');
+            expect(result.session.currentStage).toBe(4);
+            expect(result.session.virtualTime).toBe('13:30');
+            expect(result.session.completedStages).toEqual([1, 2, 3]);
         });
     });
 });

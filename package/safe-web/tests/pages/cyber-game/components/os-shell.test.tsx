@@ -314,4 +314,64 @@ describe("OsShell Component", () => {
             screen.queryByTestId("os-window-mailbox")
         ).not.toBeInTheDocument();
     });
+
+    it("marks locked apps with aria-disabled, blocks opening them, and displays stageBannerMessage", () => {
+        mockDeviceType(true);
+        const onDismissBanner = vi.fn();
+
+        renderWithProviders(
+            <OsShell
+                session={{ ...baseSession, currentStage: 1, virtualTime: "09:00" }}
+                onReset={vi.fn()}
+                isResetting={false}
+                onBackToSafeWeb={vi.fn()}
+                lockedAppIds={["teamchat", "socialdash"]}
+                stageBannerMessage="Account unlocked!"
+                onDismissStageBanner={onDismissBanner}
+                renderStageActionPanel={(actions) => (
+                    <button
+                        type="button"
+                        onClick={() => actions.openApp("clouddrive")}
+                    >
+                        Quick CloudDrive
+                    </button>
+                )}
+            />
+        );
+
+        const desktopIcons = screen.getByTestId("desktop-icons");
+        const taskbarNav = screen.getByRole("navigation", {
+            name: "TrendStore OS Applications",
+        });
+
+        const teamChatDesktopBtn = within(desktopIcons).getByRole("button", {
+            name: /TeamChat/i,
+        });
+        const socialDashTaskbarBtn = within(taskbarNav).getByRole("button", {
+            name: /SocialDash/i,
+        });
+
+        expect(teamChatDesktopBtn).toHaveAttribute("aria-disabled", "true");
+        expect(socialDashTaskbarBtn).toHaveAttribute("aria-disabled", "true");
+
+        fireEvent.click(teamChatDesktopBtn);
+        fireEvent.click(socialDashTaskbarBtn);
+        expect(screen.queryByTestId("os-window-teamchat")).not.toBeInTheDocument();
+        expect(
+            screen.queryByTestId("os-window-socialdash")
+        ).not.toBeInTheDocument();
+
+        // renderStageActionPanel actions work for unlocked apps
+        fireEvent.click(screen.getByRole("button", { name: "Quick CloudDrive" }));
+        expect(screen.getByTestId("os-window-clouddrive")).toBeInTheDocument();
+
+        // Stage banner renders and can be dismissed
+        expect(screen.getByTestId("os-stage-banner")).toHaveTextContent(
+            "Account unlocked!"
+        );
+        fireEvent.click(
+            screen.getByRole("button", { name: "Dismiss notification" })
+        );
+        expect(onDismissBanner).toHaveBeenCalledTimes(1);
+    });
 });

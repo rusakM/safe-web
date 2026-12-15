@@ -835,3 +835,105 @@
     border-color: $violet-border;
     color: $white;
 }
+
+/* Locked desktop / taskbar / dock apps */
+.desktopIconLocked {
+    opacity: 0.48;
+    cursor: not-allowed;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: transparent;
+            border-color: transparent;
+        }
+    }
+}
+
+.desktopIconLockedBadge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background-color: $grey;
+    border: 1px solid $grey-border;
+    color: $glass;
+}
+
+.taskbarAppLocked,
+.mobileDockButtonLocked,
+.startMenuItemLocked {
+    opacity: 0.48;
+    cursor: not-allowed;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: $dark-glass;
+            border-color: rgba($grey-border, 0.55);
+            color: $glass;
+        }
+    }
+}
+
+.lockedBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: $grey-light;
+    flex-shrink: 0;
+}
+
+/* Stage completion / progress banner */
+.stageBanner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background-color: rgba($correct-answer, 0.16);
+    border-bottom: 1px solid rgba($correct-answer, 0.55);
+    color: $white;
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.stageBannerDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: $correct-answer;
+    flex-shrink: 0;
+}
+
+.stageBannerText {
+    flex: 1;
+    min-width: 0;
+    line-height: 18px;
+}
+
+.stageBannerClose {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 6px;
+    background-color: transparent;
+    border: 1px solid rgba($glass, 0.3);
+    color: $glass;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    @include desktop-hover {
+        &:hover {
+            background-color: rgba($white, 0.12);
+            color: $white;
+        }
+    }
+}

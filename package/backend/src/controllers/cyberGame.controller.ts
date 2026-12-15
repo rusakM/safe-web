@@ -2,12 +2,22 @@ import { Request, Response, Router } from 'express';
 
 import * as ErrorsAdapter from '../core/errorAdapter';
 import { requireCyberGameAccess } from '../middlewares/cyberGameAccess';
-import { validateVerifyAccessCode } from '../middlewares/validators/cyberGame';
+import {
+    validateStage1Mfa,
+    validateStage1Passphrase,
+    validateStage2Action,
+    validateStage3Correction,
+    validateVerifyAccessCode,
+} from '../middlewares/validators/cyberGame';
 import { cyberGameService } from '../services';
 import {
     CYBER_GAME_ACCESS_HEADER,
     ICyberGameVerifyAccessRequest,
     ICyberGameVerifyAccessResponse,
+    IStage1MfaRequest,
+    IStage1PassphraseRequest,
+    IStage2ActionRequest,
+    IStage3CorrectionRequest,
 } from '../shared/cyber-game.contract';
 import { appResponse, appRoute } from '../shared/route';
 import { security } from '../shared/security';
@@ -15,6 +25,18 @@ import { security } from '../shared/security';
 function extractAccessToken(req: Request): string | undefined {
     const headerValue = req.headers[CYBER_GAME_ACCESS_HEADER];
     return Array.isArray(headerValue) ? headerValue[0] : headerValue;
+}
+
+async function executeCyberGameAction<T>(res: Response, action: () => Promise<T>) {
+    try {
+        const result = await action();
+        return appResponse.prepareJsonResponse(res, result);
+    } catch (error) {
+        if (error instanceof ErrorsAdapter.ApiError) {
+            return appResponse.prepareErrorResponse(res, error);
+        }
+        throw error;
+    }
 }
 
 async function getAccessStatus(req: Request, res: Response) {
@@ -45,51 +67,83 @@ async function verifyAccessCode(req: Request, res: Response) {
 
 async function getSession(req: Request, res: Response) {
     const userId = req.params.userId?.toString() ?? '';
-    try {
-        const session = await cyberGameService.Helpers.getOrCreateSession(userId);
-        return appResponse.prepareJsonResponse(res, session);
-    } catch (error) {
-        if (error instanceof ErrorsAdapter.ApiError) {
-            return appResponse.prepareErrorResponse(res, error);
-        }
-        throw error;
-    }
+    return executeCyberGameAction(res, () => cyberGameService.Helpers.getOrCreateSession(userId));
 }
 
 async function resetSession(req: Request, res: Response) {
     const userId = req.params.userId?.toString() ?? '';
-    try {
-        const session = await cyberGameService.Helpers.resetSession(userId);
-        return appResponse.prepareJsonResponse(res, session);
-    } catch (error) {
-        if (error instanceof ErrorsAdapter.ApiError) {
-            return appResponse.prepareErrorResponse(res, error);
-        }
-        throw error;
-    }
+    return executeCyberGameAction(res, () => cyberGameService.Helpers.resetSession(userId));
+}
+
+async function submitStage1Passphrase(req: Request, res: Response) {
+    const userId = req.params.userId?.toString() ?? '';
+    const { passphrase } = req.body as IStage1PassphraseRequest;
+    return executeCyberGameAction(res, () => cyberGameService.Helpers.verifyStage1Passphrase(userId, passphrase));
+}
+
+async function submitStage1Mfa(req: Request, res: Response) {
+    const userId = req.params.userId?.toString() ?? '';
+    const { token } = req.body as IStage1MfaRequest;
+    return executeCyberGameAction(res, () => cyberGameService.Helpers.verifyStage1Mfa(userId, token));
+}
+
+async function submitStage2Action(req: Request, res: Response) {
+    const userId = req.params.userId?.toString() ?? '';
+    const { action, domain } = req.body as IStage2ActionRequest;
+    return executeCyberGameAction(res, () => cyberGameService.Helpers.processStage2Action(userId, action, domain));
+}
+
+async function submitStage3Correction(req: Request, res: Response) {
+    const userId = req.params.userId?.toString() ?? '';
+    const payload = req.body as IStage3CorrectionRequest;
+    return executeCyberGameAction(res, () => cyberGameService.Helpers.processStage3Correction(userId, payload));
 }
 
 export default function setup(router: Router) {
-    router.get(appRoute.getMap().cyberGame.access, security.validateAuthenticatedRequest, getAccessStatus);
+    const routes = appRoute.getMap().cyberGame;
+
+    router.get(routes.access, security.validateAuthenticatedRequest, getAccessStatus);
 
     router.post(
-        appRoute.getMap().cyberGame.verifyAccess,
+        routes.verifyAccess,
         security.validateAuthenticatedRequest,
         validateVerifyAccessCode,
         verifyAccessCode
     );
 
-    router.get(
-        appRoute.getMap().cyberGame.session,
+    router.get(routes.session, security.validateAuthenticatedRequest, requireCyberGameAccess, getSession);
+
+    router.post(routes.resetSession, security.validateAuthenticatedRequest, requireCyberGameAccess, resetSession);
+
+    router.post(
+        routes.stage1Passphrase,
         security.validateAuthenticatedRequest,
         requireCyberGameAccess,
-        getSession
+        validateStage1Passphrase,
+        submitStage1Passphrase
     );
 
     router.post(
-        appRoute.getMap().cyberGame.resetSession,
+        routes.stage1Mfa,
         security.validateAuthenticatedRequest,
         requireCyberGameAccess,
-        resetSession
+        validateStage1Mfa,
+        submitStage1Mfa
+    );
+
+    router.post(
+        routes.stage2Action,
+        security.validateAuthenticatedRequest,
+        requireCyberGameAccess,
+        validateStage2Action,
+        submitStage2Action
+    );
+
+    router.post(
+        routes.stage3Correction,
+        security.validateAuthenticatedRequest,
+        requireCyberGameAccess,
+        validateStage3Correction,
+        submitStage3Correction
     );
 }

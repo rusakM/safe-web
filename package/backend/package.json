@@ -19,6 +19,7 @@
   "dependencies": {
     "@sentry/node": "^10.47.0",
     "@sentry/profiling-node": "^10.47.0",
+    "@types/qrcode": "^1.5.6",
     "cors": "^2.8.6",
     "countries-and-timezones": "^3.8.0",
     "cross-spawn": "^7.0.6",
@@ -37,6 +38,7 @@
     "node-cron": "^4.2.1",
     "nodemailer": "^8.0.4",
     "nodemon": "^3.1.14",
+    "qrcode": "^1.5.4",
     "redis": "^5.11.0",
     "uuid": "^13.0.0"
   },
