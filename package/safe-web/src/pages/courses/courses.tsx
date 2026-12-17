@@ -11,10 +11,10 @@ import { useDeviceType } from '../../helpers/responsiveContainers';
 import { fetchCoursesListStart, fetchCourseStatsStart } from '../../redux/course/course.actions';
 import { selectCoursesList, selectCourseStats } from '../../redux/course/course.selectors';
 
-import styles from "./courses.module.scss";
 import commonStyles from "../../styles/common.module.scss";
 import containersStyles from "../../styles/containers.module.scss";
 import landingPageStyles from "../landing-page/landing-page.module.scss";
+import styles from "./courses.module.scss";
 
 import ImgTop from "../../assets/landing-page/teacher_books1.svg";
 import FakeNews from '../../assets/courses/fake_news.svg';
@@ -64,7 +64,7 @@ const courses: TCourse[] = [
 	}
 ];
 
-const Materials: React.FC = () => {
+const Courses: React.FC = () => {
 	const { t } = useTranslate();
 	const { isMobile } = useDeviceType();
 	const dispatch = useDispatch();
@@ -102,45 +102,44 @@ const Materials: React.FC = () => {
 
 	return (
 		<PageContainer>
-			<PrimaryContainer direction="column" additionalClassess={commonStyles.padding1em}>
+			<PrimaryContainer direction="column" additionalClassess={commonStyles.smallVerticalPadding}>
 				<PrimaryContainer
-				direction={isMobile ? "column" : "rowReverse"}
-				additionalClassess={`${containersStyles.pagePadding}`}
-				width="desktopFit"
-				contentJustify={isMobile ? "center" : "right"}
-			>
-				<PrimaryContainer additionalClassess={!isMobile ? containersStyles.halfScreenContainer : ""}>
-					<img alt="For teachers" src={ImgTop} className={landingPageStyles.landingPageImg} />
+					direction={isMobile ? "column" : "rowReverse"}
+					additionalClassess={styles.heroSection}
+					width="desktopFit"
+					contentJustify={isMobile ? "center" : "right"}
+				>
+					<PrimaryContainer additionalClassess={!isMobile ? containersStyles.halfScreenContainer : ""}>
+						<img alt="For teachers" src={ImgTop} className={landingPageStyles.landingPageImg} />
+					</PrimaryContainer>
+					<PrimaryContainer direction="column" contentJustify="left" contentAlignment="left" additionalClassess={!isMobile ? `${containersStyles.halfScreenContainer}` : ""} >
+						<p className={`${commonStyles.basicHeader2} ${styles.heroHeader}`}>
+							{t("header.menu.course", "Course")}
+						</p>
+						<p className={`${commonStyles.basicText} ${styles.heroDescription}`}>
+							{"Lorem ipsum dolor sit amet consectetur. Molestie mauris integer amet fringilla proin ac. A est quis quis aliquet et placerat nulla. Fermentum mi semper gravida ultrices risus. Porttitor id elementum enim elit lobortis in neque viverra. Dolor eget viverra velit scelerisque vulputate.Lorem ipsum dolor sit amet consectetur. Molestie mauris integer amet fringilla proin ac. A est quis quis aliquet et placerat nulla. Fermentum mi semper gravida ultrices risus. Porttitor id elementum enim elit lobortis in neque viverra. Dolor eget viverra velit scelerisque vulputate."}
+						</p>
+					</PrimaryContainer>
 				</PrimaryContainer>
-				<PrimaryContainer direction="column" contentJustify="left" contentAlignment="left" additionalClassess={!isMobile ? `${containersStyles.halfScreenContainer}` : ""} >
-					<p className={`${commonStyles.basicHeader2} ${commonStyles.noPadding}`}>
-						{t("manuals.header")}
-					</p>
-					<p className={`${commonStyles.basicText}`}>
-						{"Lorem ipsum dolor sit amet consectetur. Molestie mauris integer amet fringilla proin ac. A est quis quis aliquet et placerat nulla. Fermentum mi semper gravida ultrices risus. Porttitor id elementum enim elit lobortis in neque viverra. Dolor eget viverra velit scelerisque vulputate.Lorem ipsum dolor sit amet consectetur. Molestie mauris integer amet fringilla proin ac. A est quis quis aliquet et placerat nulla. Fermentum mi semper gravida ultrices risus. Porttitor id elementum enim elit lobortis in neque viverra. Dolor eget viverra velit scelerisque vulputate."}
-					</p>
+				<PrimaryContainer direction="column" additionalClassess={`${styles.coursesContainer} ${styles.coursesList}`} width="desktopFit">
+					{
+						courses.map((course, index) => (
+							<CourseCard
+								key={`course-${course.name}-${index}`}
+								header={t(`landing-page.carousel.${course.name}`)}
+								description={t(`landing-page.carousel.${course.name}.description`)}
+								picture={course.img}
+								start={() => handleStartCourse(course.courseNumber)}
+								showResults={() => handleShowResults(course.courseNumber)}
+								status={getCourseStatus(course.courseNumber)}
+							/>
+						))
+					}
 				</PrimaryContainer>
 			</PrimaryContainer>
-			<PrimaryContainer direction="column" additionalClassess={`${styles.materialsContainer} ${commonStyles.basicGap}`} width="desktopFit">
-				{
-					courses.map((course, index) => (
-						<CourseCard
-							key={`course-${course.name}-${index}`}
-							header={t(`landing-page.carousel.${course.name}`)}
-							description={t(`landing-page.carousel.${course.name}.description`)}
-							picture={course.img}
-							start={() => handleStartCourse(course.courseNumber)}
-							showResults={() => handleShowResults(course.courseNumber)}
-							status={getCourseStatus(course.courseNumber)}
-						/>
-					))
-				}
-			</PrimaryContainer> 
-			</PrimaryContainer>
-			
 		</PageContainer>
 	);
 };
- 
-export default Materials;
+
+export default Courses;
  

@@ -81,7 +81,7 @@ describe('App Component', () => {
         );
 
         // Courses page should load
-        expect(await screen.findByText('manuals.header')).toBeInTheDocument();
+        expect(await screen.findByText('Course')).toBeInTheDocument();
     });
 
     it('should redirect unauthenticated users away from "/simulation" to "/"', () => {

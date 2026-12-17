@@ -3,9 +3,9 @@ import { useTranslate } from '@tolgee/react';
 import PrimaryButton from '../primary-button/primary-button';
 import { useDeviceType } from '../../helpers/responsiveContainers';
 
-import styles from "./course-card.module.scss";
 import cardStyles from "../card/card.module.scss";
 import commonStyles from "../../styles/common.module.scss";
+import styles from "./course-card.module.scss";
 import PrimaryContainer from '../primary-container/primary-container';
 
 export type TCourseStatus = "not-started" | "pending" | "completed";
@@ -41,7 +41,7 @@ const CourseCard: React.FC<ICourseCard> = ({
                 <div className={styles.cardImageContainer} >
                     <img src={picture} alt="course" />
                 </div>
-                <PrimaryContainer direction="column" contentAlignment="left" additionalClassess={`${styles.cardInfoContainer} ${commonStyles.padding1em}`}>
+                <PrimaryContainer direction="column" contentAlignment="left" additionalClassess={styles.cardInfoContainer}>
                     { 
                         !isMobile ?
                         <PrimaryContainer contentAlignment="right" additionalClassess={`${commonStyles.padding1em}`}>
@@ -49,8 +49,8 @@ const CourseCard: React.FC<ICourseCard> = ({
                         </PrimaryContainer>
                         : <PrimaryButton color="white" additionalClasses={styles.badge} rounded={true}>{t(`course.status.${status}`)}</PrimaryButton>
                     }
-                    <PrimaryContainer contentAlignment="left">
-                        <p className={`${cardStyles.cardHeader}`}>
+                    <PrimaryContainer direction="column" contentAlignment="left" contentJustify="left">
+                        <p className={`${cardStyles.cardHeader} ${styles.cardHeader}`}>
                             {header || ""}
                         </p>
                         <p className={`${cardStyles.cardDescription} ${styles.description}`}>
@@ -59,7 +59,7 @@ const CourseCard: React.FC<ICourseCard> = ({
                     </PrimaryContainer>
                     <PrimaryContainer contentAlignment={isMobile ? "center" : "left"}>
                         <div className={styles.buttonsContainer}>
-                            <PrimaryButton color="violet" onClick={start} additionalClasses={`${styles.button}`}>
+                            <PrimaryButton color="violet" onClick={start} additionalClasses={styles.button}>
                                 {startButtonLabel}
                             </PrimaryButton>
                             {(status === "pending" || status === "completed") && showResults && (
@@ -67,7 +67,7 @@ const CourseCard: React.FC<ICourseCard> = ({
                                     color="grey"
                                     gradient={true}
                                     onClick={showResults}
-                                    additionalClasses={`${styles.button} ${styles.resultsButton}`}
+                                    additionalClasses={styles.button}
                                 >
                                     {t("course.buttons.show.results", "Pokaż wyniki")}
                                 </PrimaryButton>

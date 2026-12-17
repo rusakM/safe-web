@@ -23,5 +23,9 @@ describe('MaterialsCard Component', () => {
         const downloadBtn = screen.getByTitle('manuals.placeholder.download');
         fireEvent.click(downloadBtn);
         expect(handleDownload).toHaveBeenCalled();
+
+        const openBtn = screen.getByTitle('manuals.placeholder.open');
+        fireEvent.click(openBtn);
+        expect(handleResize).toHaveBeenCalled();
     });
 });

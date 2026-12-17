@@ -1,9 +1,59 @@
 @use "@styles/breakpoints.scss";
 
-.materialsContainer {
-    padding-top: 80px;
+.heroSection {
+    padding-top: 28px;
+    gap: 20px;
 
     @media (min-width: breakpoints.$desktop) {
-       padding-top: 180px; 
+        padding-top: clamp(96px, 12dvh, 152px);
+        gap: 36px;
+        align-items: center;
+        flex-wrap: nowrap;
+    }
+}
+
+.heroHeader {
+    &.heroHeader {
+        font-size: 36px;
+        line-height: 46px;
+        font-weight: 500;
+        text-align: left;
+        padding: 0 !important;
+        margin-bottom: 16px;
+
+        @media (min-width: breakpoints.$desktop) {
+            font-size: clamp(52px, 4.2vw, 80px);
+            line-height: 1.25;
+            margin-bottom: 30px;
+        }
+    }
+}
+
+.heroDescription {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 400;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 20px;
+        line-height: 26px;
+    }
+}
+
+.coursesContainer {
+    padding-top: 140px;
+    padding-bottom: 64px;
+
+    @media (min-width: breakpoints.$desktop) {
+        padding-top: clamp(180px, 20dvh, 300px);
+        padding-bottom: 120px;
+    }
+}
+
+.coursesList {
+    gap: 56px;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 44px;
     }
 }
