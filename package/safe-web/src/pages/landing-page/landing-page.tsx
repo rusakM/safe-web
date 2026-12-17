@@ -17,6 +17,7 @@ import commonStyles from "../../styles/common.module.scss";
 import LandingPageCarousel from "../../components/landing-page-carousel/landing-page-carousel";
 import CardText from "../../components/card-text/card-text";
 import Footer from "../../components/footer/footer";
+import SimulationModal from "../../components/simulation-modal/simulation-modal";
 
 import img1 from "../../assets/landing-page/hero_img1.svg";
 import img2 from "../../assets/landing-page/teacher_books1.svg";
@@ -62,13 +63,35 @@ const LandingPage: React.FC = () => {
     const navigate = useNavigate();
     const currentUser = useSelector(selectCurrentUser);
     const [instructionSlide, setInstructionSlide] = useState<number>(0);
+    const [isSimulationModalOpen, setIsSimulationModalOpen] = useState<boolean>(false);
+
+    const handleNextInstructionSlide = () => {
+        setInstructionSlide((prev) => (prev + 1) % InstructionSlides.length);
+    };
+
+    const handleInstructionKeyDown = (e: React.KeyboardEvent<HTMLImageElement>) => {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleNextInstructionSlide();
+        }
+    };
+
+    const handleCloseSimulationModal = () => {
+        setIsSimulationModalOpen(false);
+    };
+
+    const handleConfirmSimulation = () => {
+        window.open(constantsUrls.Main.simulation, "_blank", "noopener,noreferrer");
+        setIsSimulationModalOpen(false);
+    };
+
     return (
         <PageContainer>
             {/* first */}
             <PrimaryContainer additionalClassess={styles.first} direction={isMobile ? "column" : "row"}>
                 <PrimaryContainer direction={ isMobile ? "columnReverse" : "row"} contentAlignment={isMobile ? "right" : "left"} width="desktopFit" additionalClassess={`${commonStyles.heightFull}`}>
                     <PrimaryContainer direction="column" contentAlignment="left" contentJustify="left" additionalClassess={styles.halfScreenDesktop}>
-                        <p className={commonStyles.basicHeader}>{t("landing-page.header1")}</p>
+                        <p className={`${commonStyles.basicHeader} ${styles.heroTitle}`}>{t("landing-page.header1")}</p>
                         {
                             !currentUser && <PrimaryButton color="violet" gradient={true} increaseHorizontalPadding={true} additionalClasses={styles.loginBtn} animated={true} onClick={() => navigate(constantsUrls.LandingPage.signIn)}>{t("landing-page.buttons.login")}</PrimaryButton>
                         }
@@ -78,17 +101,26 @@ const LandingPage: React.FC = () => {
                 </PrimaryContainer>
             </PrimaryContainer>
             {/* second */}
-            <PrimaryContainer direction="column" height="allScreenHeight">
+            <PrimaryContainer direction="column" height={isMobile ? "auto" : "allScreenHeight"} additionalClassess={styles.carouselSection}>
                 <LandingPageCarousel />
             </PrimaryContainer>
             {/* third */}
             <PrimaryContainer direction="column" additionalClassess={styles.third} >
-                <PrimaryContainer direction={isMobile ? "column" : "row"} width="desktopFit" height={isMobile ? "auto" : "allScreenHeight"}>
+                <PrimaryContainer direction={isMobile ? "column" : "row"} width="desktopFit" height={isMobile ? "auto" : "allScreenHeight"} additionalClassess={styles.instructionRow}>
                     <PrimaryContainer direction="column" additionalClassess={`${!isMobile ? styles.halfScreenDesktop : ''}`}>
-                        <img src={InstructionSlides[instructionSlide]} alt="instruction" className={`${styles.landingPageImg}`} />
+                        <img
+                            src={InstructionSlides[instructionSlide]}
+                            alt="instruction"
+                            role="button"
+                            tabIndex={0}
+                            aria-label={t("landing-page.instruction.next-slide", "Next instruction step")}
+                            className={`${styles.landingPageImg} ${styles.instructionImg}`}
+                            onClick={handleNextInstructionSlide}
+                            onKeyDown={handleInstructionKeyDown}
+                        />
                     </PrimaryContainer>
                     <PrimaryContainer direction="column" additionalClassess={`${styles.instructionTextContainer}${!isMobile ? ` ${styles.halfScreenDesktop}` : ''}`} contentJustify="left" contentAlignment={isMobile ? "left" : "center"} height={isMobile ? "auto" : "allScreenHeight"}>
-                        <p className={`${commonStyles.basicHeader2} ${commonStyles.leftSideText} ${commonStyles.noHorizontalPadding}`}>{t("landing-page.header3")}</p>
+                        <p className={`${commonStyles.basicHeader2} ${commonStyles.leftSideText} ${commonStyles.noHorizontalPadding} ${styles.instructionHeader}`}>{t("landing-page.header3")}</p>
                         <p className={`${styles.basicText} ${styles.instructionText}`}>{t(`landing-page.instruction${instructionSlide + 1}`)}</p>
                         <div className={styles.instructionButtonsContainer}>
                             <PrimaryButton color="white" gradient={true} rounded={true} additionalClasses={`${styles.instructionBtn}${instructionSlide === 0 ? ` ${styles.instructionBtnActive}` : ""}`} onClick={() => setInstructionSlide(0)}>{""}</PrimaryButton>
@@ -102,25 +134,45 @@ const LandingPage: React.FC = () => {
             {/* fourth */}
             <PrimaryContainer direction="column">
                 <PrimaryContainer direction="column" additionalClassess={styles.fourth} width="desktopFit">
-                    <PrimaryContainer direction={isMobile ? "column" : "row"}>
+                    <PrimaryContainer direction={isMobile ? "column" : "row"} additionalClassess={styles.featureRow}>
                         <PrimaryContainer direction="column" additionalClassess={`${commonStyles.smallVerticalPadding}${!isMobile ? ` ${styles.halfScreenDesktop}` : ''}`}>
-                            <p className={`${commonStyles.basicHeader2} ${commonStyles.leftSideText} ${commonStyles.noHorizontalPadding} ${commonStyles.width100}`}>{t("landing-page.header4")}</p>
+                            <p className={`${commonStyles.basicHeader2} ${commonStyles.leftSideText} ${commonStyles.noHorizontalPadding} ${commonStyles.width100} ${styles.sectionHeader}`}>{t("landing-page.header4")}</p>
                             <img src={img2} alt="teacher's guides" className={`${styles.landingPageImg}`} />
                         </PrimaryContainer>
                         <PrimaryContainer direction="column" additionalClassess={`${!isMobile ? styles.halfScreenDesktop : ''} ${styles.textCardsContainer}`} contentJustify={isMobile ? "center" : "right"}>
-                            <PrimaryButton color="grey" animated={true} gradient={true}>{t("landing-page.buttons.teachers-guides")}</PrimaryButton>
+                            <PrimaryButton
+                                color="grey"
+                                animated={true}
+                                gradient={true}
+                                onClick={() => navigate(currentUser ? constantsUrls.Main.materials : constantsUrls.LandingPage.signIn)}
+                            >
+                                {t("landing-page.buttons.teachers-guides")}
+                            </PrimaryButton>
                             <CardText text={t("landing-page.teachers-guides.text1")} />
                             <CardText text={t("landing-page.teachers-guides.text2")} />
                             <CardText text={t("landing-page.teachers-guides.text3")} />
                         </PrimaryContainer>
                     </PrimaryContainer>
-                    <PrimaryContainer direction={isMobile ? "column" : "rowReverse"}>
+                    <PrimaryContainer direction={isMobile ? "column" : "rowReverse"} additionalClassess={styles.featureRow}>
                         <PrimaryContainer direction="column" additionalClassess={`${commonStyles.smallVerticalPadding}${!isMobile ? ` ${styles.halfScreenDesktop}` : ''}`}>
-                            <p className={`${commonStyles.basicHeader2} ${commonStyles.leftSideText} ${commonStyles.noHorizontalPadding} ${commonStyles.width100}`}>{t("landing-page.header5")}</p>
+                            <p className={`${commonStyles.basicHeader2} ${commonStyles.leftSideText} ${commonStyles.noHorizontalPadding} ${commonStyles.width100} ${styles.sectionHeader}`}>{t("landing-page.header5")}</p>
                             <img src={img2} alt="simulator environment" className={`${styles.landingPageImg}`} />
                         </PrimaryContainer>
-                        <PrimaryContainer direction="column" additionalClassess={`${!isMobile ? styles.halfScreenDesktop : ''} ${styles.textCardsContainer}`} contentJustify={isMobile ? "center" : "left"}>
-                            <PrimaryButton color="grey" animated={true} gradient={true}>{t("landing-page.buttons.simulation")}</PrimaryButton>
+                        <PrimaryContainer direction="column" additionalClassess={`${!isMobile ? styles.halfScreenDesktop : ''} ${styles.textCardsContainer} ${styles.textCardsContainerCompact}`} contentJustify={isMobile ? "center" : "left"}>
+                            <PrimaryButton
+                                color="grey"
+                                animated={true}
+                                gradient={true}
+                                onClick={() => {
+                                    if (currentUser) {
+                                        setIsSimulationModalOpen(true);
+                                    } else {
+                                        navigate(constantsUrls.LandingPage.signIn);
+                                    }
+                                }}
+                            >
+                                {t("landing-page.buttons.simulation")}
+                            </PrimaryButton>
                             <CardText text={t("landing-page.simulation.text1")} />
                             <CardText text={t("landing-page.simulation.text2")} />
                         </PrimaryContainer>
@@ -133,7 +185,14 @@ const LandingPage: React.FC = () => {
                 <PrimaryContainer direction="column" width="desktopFit">
                     <PrimaryContainer direction="column" additionalClassess={`${commonStyles.padding1em} ${styles.blogHeaderContainer}`}>
                         <p className={`${commonStyles.basicHeader3} ${commonStyles.noHorizontalPadding} ${styles.blogHeader}`}>{t("landing-page.header6")}</p>
-                        <PrimaryButton color="violet" animated={true} size="regular" gradient={true} increaseHorizontalPadding={true}>
+                        <PrimaryButton
+                            color="violet"
+                            animated={true}
+                            size="regular"
+                            gradient={true}
+                            increaseHorizontalPadding={true}
+                            onClick={() => window.open(constantsUrls.LandingPage.blog, "_blank", "noopener,noreferrer")}
+                        >
                             {t("landing-page.blog-btn")}
                         </PrimaryButton>
                     </PrimaryContainer>
@@ -156,6 +215,13 @@ const LandingPage: React.FC = () => {
                 </PrimaryContainer>
             </PrimaryContainer>
             <Footer />
+            {currentUser && (
+                <SimulationModal
+                    visible={isSimulationModalOpen}
+                    onClose={handleCloseSimulationModal}
+                    onConfirm={handleConfirmSimulation}
+                />
+            )}
         </PageContainer>
     )
 }

@@ -2,67 +2,291 @@
 @use "@styles/colors.scss";
 @use "@styles/fonts.scss";
 
-.img {
+.profileLayout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 26px 20px 48px;
+    gap: 20px;
+
     @media (min-width: breakpoints.$desktop) {
-        padding-top: 2.5em;
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 64px 32px;
+        gap: clamp(48px, 7vw, 134px);
     }
 }
 
-.nameInputContainer {
-    padding-right: 5px;
+.illustrationColumn {
+    width: 100%;
+    max-width: 362px;
+    display: flex;
+    justify-content: center;
+
+    @media (min-width: breakpoints.$desktop) {
+        flex: 1 1 48%;
+        max-width: 712px;
+    }
 }
 
-.surnameInputContainer {
-    padding-left: 5px;
+.img {
+    width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    padding: 0;
+
+    @media (min-width: breakpoints.$desktop) {
+        width: 100%;
+        max-width: 712px;
+        max-height: none;
+        height: auto;
+        padding-top: 0;
+    }
+}
+
+.formColumn {
+    width: 100%;
+    max-width: 362px;
+    display: flex;
+    flex-direction: column;
+
+    @media (min-width: breakpoints.$desktop) {
+        flex: 1 1 50%;
+        max-width: 622px;
+        padding-top: 40px;
+    }
+}
+
+.profileHeader {
+    &.profileHeader {
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 500;
+        text-align: left;
+        padding: 0 !important;
+        margin: 0 0 24px 0;
+
+        @media (min-width: breakpoints.$desktop) {
+            font-size: 36px;
+            line-height: 48px;
+            margin-bottom: 20px;
+        }
+    }
+}
+
+.nameRow {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    gap: 10px;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 26px;
+    }
+}
+
+.fieldGroup {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.fieldRow {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    margin-top: 18px;
+
+    @media (min-width: breakpoints.$desktop) {
+        margin-top: 32px;
+    }
 }
 
 .label {
-    margin: 0 !important;
-    padding: 0 !important;
-    padding-top: 1.5em !important;
-    padding-bottom: 2px !important;
     font-family: fonts.$lato, sans-serif;
-}
-
-.labelFirst {
-    padding-top: 0 !important;
-}
-
-.header {
-    margin: 0 !important;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 19px;
+    color: colors.$white;
+    margin: 0 0 8px 2px !important;
     padding: 0 !important;
-    padding-top: 2em !important;
-    padding-bottom: 0.25em !important;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 24px;
+        line-height: 29px;
+        margin: 0 0 8px 2px !important;
+    }
 }
 
 .switchContainer {
-    min-height: 100px;
-    padding-top: 0.75em;
-    padding-bottom: 1.5em;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 16px;
+    min-height: 48px;
+    margin-top: 28px;
+    margin-bottom: 40px;
 
     @media (min-width: breakpoints.$desktop) {
-        padding-top: 1em;
-        min-height: 150px;
-        padding-bottom: 2em;
+        min-height: 60px;
+        margin-top: 44px;
+        margin-bottom: 72px;
+    }
+}
+
+.saveButton {
+    &.saveButton {
+        min-width: 124px;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        @media (min-width: breakpoints.$desktop) {
+            min-width: 224px;
+            height: 60px;
+            padding: 0 24px;
+            border-radius: 10px;
+            font-size: 24px;
+        }
     }
 }
 
 .deleteSection {
-    @media (min-width: breakpoints.$desktop) {
-        max-width: 600px;
-        position: relative;
-        left: 50%;
-        transform: translateX(-50%);
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.deleteAccountButton {
+    &.deleteAccountButton {
+        width: 238px;
+        height: 50px;
+        padding: 0 24px;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        @media (min-width: breakpoints.$desktop) {
+            width: 100%;
+            max-width: 470px;
+            height: 80px;
+            padding: 0 32px;
+            border-radius: 10px;
+            font-size: 24px;
+        }
     }
 }
 
-.popupImg {
-    padding: 1em 2em;
-    max-width: 150px;
+.deletePopup {
+    &.deletePopup {
+        max-width: 362px;
+        width: 100%;
+        padding: 40px 24px;
+        border-radius: 10px;
+        background-color: colors.$grey;
+        border: 1px solid colors.$glass24;
+
+        @media (min-width: breakpoints.$desktop) {
+            max-width: 640px;
+            padding: 56px 40px;
+            border-radius: 10px;
+        }
+    }
+}
+
+.deletePopupContent {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
 
     @media (min-width: breakpoints.$desktop) {
-        max-width: 250px;
-        padding: 1em 3em;
+        gap: 28px;
+    }
+}
+
+.deletePopupTitle {
+    &.deletePopupTitle {
+        font-size: 24px;
+        line-height: 36px;
+        font-weight: 500;
+        padding: 0 !important;
+        margin: 0;
+
+        @media (min-width: breakpoints.$desktop) {
+            font-size: 36px;
+            line-height: 44px;
+        }
+    }
+}
+
+.deletePopupDescription {
+    font-family: fonts.$lato, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+    color: colors.$white;
+    text-align: center;
+    margin: 0;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: 20px;
+        line-height: 32px;
+    }
+}
+
+.deletePopupActions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    gap: 16px;
+    margin-top: 12px;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 24px;
+        margin-top: 24px;
+    }
+}
+
+.deletePopupButton {
+    &.deletePopupButton {
+        min-width: 120px;
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 8px;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        @media (min-width: breakpoints.$desktop) {
+            min-width: 224px;
+            height: 60px;
+            padding: 0 24px;
+            border-radius: 10px;
+            font-size: 24px;
+        }
     }
 }
 

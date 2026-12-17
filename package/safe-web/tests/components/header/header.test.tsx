@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
+import * as responsive from 'react-responsive';
 import Header from '../../../src/components/header/header';
 import { renderWithProviders } from '../../test-utils';
 import type { IUser } from '../../../src/types/user';
@@ -42,13 +43,13 @@ describe('Header Component', () => {
         expect(screen.getByAltText('Select language')).toBeInTheDocument();
     });
 
-    it('should render user controls and CYBER GAME button immediately after SIMULATOR when logged in', () => {
+    it('should render user controls and Cyber Game button immediately after SIMULATOR when logged in', () => {
         renderWithProviders(<Header />, { preloadedState: loggedInState });
         expect(screen.getByAltText('Profile')).toBeInTheDocument();
 
         const buttons = screen.getAllByRole('button').map((button) => button.textContent);
         const simulatorIndex = buttons.indexOf('header.menu.simulator');
-        const cyberGameIndex = buttons.indexOf('CYBER GAME');
+        const cyberGameIndex = buttons.indexOf('Cyber Game');
 
         expect(simulatorIndex).toBeGreaterThan(-1);
         expect(cyberGameIndex).toBe(simulatorIndex + 1);
@@ -91,7 +92,7 @@ describe('Header Component', () => {
 
         renderWithProviders(<Header />, { preloadedState: loggedInState });
 
-        fireEvent.click(screen.getByRole('button', { name: 'CYBER GAME' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cyber Game' }));
 
         await waitFor(() => {
             expect(accessSpy).toHaveBeenCalledTimes(1);
@@ -113,7 +114,7 @@ describe('Header Component', () => {
 
         renderWithProviders(<Header />, { preloadedState: loggedInState });
 
-        fireEvent.click(screen.getByRole('button', { name: 'CYBER GAME' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cyber Game' }));
 
         await waitFor(() => {
             expect(screen.getByRole('heading', { name: 'Cyber Game' })).toBeInTheDocument();
@@ -139,5 +140,30 @@ describe('Header Component', () => {
         fireEvent.click(screen.getByText('Header.menu.logout'));
 
         expect(sessionStorage.getItem(CYBER_GAME_SESSION_STORAGE_KEY)).toBeNull();
+    });
+
+    it('should hide Profile icon on mobile and include user profile and logout inside hamburger menu', () => {
+        vi.spyOn(responsive, 'useMediaQuery').mockReturnValue(true);
+        sessionStorage.setItem(CYBER_GAME_SESSION_STORAGE_KEY, 'mobile-token');
+
+        renderWithProviders(<Header />, { preloadedState: loggedInState });
+
+        expect(screen.queryByAltText('Profile')).not.toBeInTheDocument();
+        expect(screen.getByAltText('Select language')).toBeInTheDocument();
+
+        const menuIcon = screen.getByAltText('Menu');
+        fireEvent.click(menuIcon);
+
+        expect(screen.getByText('Header.menu.user-profile')).toBeInTheDocument();
+        expect(screen.getByText('Header.menu.logout')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByText('Header.menu.user-profile'));
+        expect(mockNavigate).toHaveBeenCalledWith('/my-profile');
+        expect(screen.queryByText('Header.menu.user-profile')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByAltText('Menu'));
+        fireEvent.click(screen.getByText('Header.menu.logout'));
+        expect(sessionStorage.getItem(CYBER_GAME_SESSION_STORAGE_KEY)).toBeNull();
+        expect(screen.queryByText('Header.menu.logout')).not.toBeInTheDocument();
     });
 });

@@ -14,6 +14,12 @@
     border-style: solid;
     text-wrap: nowrap;
     font-family: fonts.$lato, sans-serif;
+    font-weight: 600;
+    font-synthesis: weight;
+}
+
+.normalCase {
+    text-transform: none;
 }
 
 .large {
@@ -29,14 +35,22 @@
 }
 
 .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 8px !important;
     width: 56px !important;
     height: 56px !important;
     border-radius: 28px !important;
+    border-width: 2px;
+    border-color: colors.$glass40-light;
 
     & > img {
-        width: 100%;
-        height: 100%
+        width: auto;
+        height: auto;
+        max-width: 28px;
+        max-height: 32px;
+        object-fit: contain;
     }
 }
 
@@ -64,21 +78,24 @@
 .grey {
     background-color: colors.$grey;
     color: colors.$white;
+    border-color: colors.$glass24;
 }
 
 .violet {
     background-color: colors.$violet-dark;
     color: colors.$white;
-    border-color: colors.$violet-border;
+    border-color: colors.$violet-dark;
 
     &:hover {
         background-color: colors.$violet-light;
+        border-color: colors.$violet-light;
     }
 }
 
 .red {
     background-color: colors.$red-button;
     color: colors.$white;
+    border-color: transparent;
     &:hover {
         background-color: colors.$red-button-hover;
     }
@@ -90,6 +107,8 @@
 
 .transparent {
     background-color: colors.$dark-glass;
+    color: colors.$white;
+    border-color: colors.$glass24;
 }
 
 .white {
@@ -104,15 +123,22 @@
 }
 
 .gradient {
-    @include mixins.basicGradient();
+    background-image: linear-gradient(43deg, colors.$glass16 0%, colors.$glass40-light 100%);
     &:hover {
-        background-image:
-            linear-gradient(to right, colors.$glass6, colors.$glass40),
-            linear-gradient(to right, colors.$glass6, colors.$glass4);
+        background-image: linear-gradient(43deg, colors.$glass24 0%, colors.$glass60-light 100%);
     }
     &:active {
-        background-image:
-            linear-gradient(to right, colors.$glass6, colors.$glass4);
+        background-image: linear-gradient(43deg, colors.$glass16 0%, colors.$glass40-light 100%);
+    }
+
+    &.grey,
+    &.violet {
+        border-width: 2px;
+        border-color: colors.$glass24;
+
+        &:hover {
+            border-color: colors.$glass40-light;
+        }
     }
 }
 

@@ -72,7 +72,7 @@ const Header: React.FC = () => {
     const userMenuRef = useRef<HTMLElement>(null);
     const userButtonRef = useRef<HTMLDivElement>(null);
 
-    const hideAllMenus = useCallback(() => dispatch(hideAll()), []);
+    const hideAllMenus = useCallback(() => dispatch(hideAll()), [dispatch]);
     const handleCloseSimulationModal = useCallback(() => {
         setIsSimulationModalOpen(false);
     }, []);
@@ -142,7 +142,7 @@ const Header: React.FC = () => {
         [MENU_ACTIONS.COURSE, t("header.menu.course")],
         [MENU_ACTIONS.MATERIALS, t("header.menu.materials")],
         [MENU_ACTIONS.SIMULATOR, t("header.menu.simulator")],
-        [MENU_ACTIONS.CYBER_GAME, t("header.menu.cyber-game", "CYBER GAME")],
+        [MENU_ACTIONS.CYBER_GAME, t("header.menu.cyber-game", "Cyber Game")],
     ];
 
     const userMenuItems: [key: USER_MENU_ACTIONS, value: string][] = [
@@ -162,6 +162,7 @@ const Header: React.FC = () => {
     };
 
     const selectMenuAction = (action: MENU_ACTIONS) => {
+        hideAllMenus();
         switch(action) {
             case MENU_ACTIONS.COURSE:
                 navigate(constantsUrls.Main.courses);
@@ -176,7 +177,6 @@ const Header: React.FC = () => {
                 navigate(constantsUrls.Main.myProfile);
                 break;
             case MENU_ACTIONS.SIMULATOR:
-                hideAllMenus();
                 setIsSimulationModalOpen(true);
                 break;
             case MENU_ACTIONS.CYBER_GAME:
@@ -189,6 +189,7 @@ const Header: React.FC = () => {
     };
 
     const selectUserMenuAction = (action: USER_MENU_ACTIONS) => {
+        hideAllMenus();
         switch (action) {
             case USER_MENU_ACTIONS.USER_PROFILE:
                 navigate(constantsUrls.Main.myProfile);
@@ -202,7 +203,15 @@ const Header: React.FC = () => {
                 console.log(action);
                 break;
         }
-    }
+    };
+
+    const handleMobileMenuSelect = (item: string) => {
+        if (Object.values(USER_MENU_ACTIONS).includes(item as USER_MENU_ACTIONS)) {
+            selectUserMenuAction(item as USER_MENU_ACTIONS);
+            return;
+        }
+        selectMenuAction(item as MENU_ACTIONS);
+    };
 
     return (
         <>
@@ -219,10 +228,15 @@ const Header: React.FC = () => {
                         <div className={styles.controls}>
                             {
                                 currentUser && !isMobile && menuItems.map(([key, value], index) => (
-                                    <div className={`${styles.noHover} ${styles.control}`} key={`${key}_${index}`}>
-                                        <PrimaryButton color={"white"} gradient={true} rounded={true} onClick={
-                                            () => selectMenuAction(key)
-                                        }>
+                                    <div className={`${styles.control} ${styles.navControl}`} key={`${key}_${index}`}>
+                                        <PrimaryButton
+                                            color={"white"}
+                                            gradient={true}
+                                            rounded={true}
+                                            uppercase={false}
+                                            additionalClasses={styles.navButton}
+                                            onClick={() => selectMenuAction(key)}
+                                        >
                                             {value}
                                         </PrimaryButton>
                                     </div>
@@ -247,13 +261,17 @@ const Header: React.FC = () => {
                                     onClick={() => dispatch(toggleHeaderMenuHidden())}
                                     ref={headerButtonRef}
                                     >
-                                    <img src={isHeaderMenuHidden ? HamburgerMenuIconClicked : HamburgerMenuIcon} alt="Menu" style={{ padding: "1px" }} />
+                                    <img
+                                        src={isHeaderMenuHidden ? HamburgerMenuIconClicked : HamburgerMenuIcon}
+                                        alt="Menu"
+                                        className={styles.hamburgerIcon}
+                                    />
                                 </div>
                             }
                             {
-                                currentUser &&
+                                currentUser && !isMobile &&
                                 <div className={`${styles.control} ${styles.controlIcon} ${
-                                    !isHeaderMenuHidden ? styles.controlActive : ""
+                                    !isUserMenuHidden ? styles.controlActive : ""
                                     }`}
                                     onClick={() => dispatch(toggleUserMenuHidden())}
                                     ref={userButtonRef}
@@ -272,16 +290,19 @@ const Header: React.FC = () => {
                 reference={languagesMenuRef}
             />
             {
-                currentUser &&
+                currentUser && isMobile &&
                 <DropdownMenu
                     isOpen={!isHeaderMenuHidden}
-                    items={menuItems.map(([key, value]) => [key, capitalizeFirstLetter(value)])}
-                    onItemSelect={(item) => selectMenuAction(item as MENU_ACTIONS)}
+                    items={[
+                        ...menuItems.map(([key, value]): [string, string] => [key, capitalizeFirstLetter(value)]),
+                        ...userMenuItems.map(([key, value]): [string, string] => [key, capitalizeFirstLetter(value)]),
+                    ]}
+                    onItemSelect={handleMobileMenuSelect}
                     reference={headerMenuRef}
                 />
             }
             {
-                currentUser &&
+                currentUser && !isMobile &&
                 <DropdownMenu
                     isOpen={!isUserMenuHidden}
                     items={userMenuItems.map(([key, value]) => [key, capitalizeFirstLetter(value)])}

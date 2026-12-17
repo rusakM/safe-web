@@ -52,14 +52,14 @@ const LandingPageCarousel: React.FC = () => {
 
     return (
         <PrimaryContainer direction='column' width='desktopFit'>
-            <div style={{ width: '100%' }}>
+            <div className={commonStyles.width100}>
                 <p className={`${commonStyles.basicHeader2} ${styles.carouselTitle}`}>{t('landing-page.header2')}</p>
             </div>
-            <div className={styles.carouserWrapper}>
+            <div className={styles.carouselWrapper}>
                 <div className={styles.carouselContainer}>
                     {
                         list.slice(0, maxItemsVisible).map((item) => (
-                            <Card>
+                            <Card key={item}>
                                 <img src={coursesList[item][1]} alt={`card-${item}`}/>
                                 <p className={cardStyles.cardHeader}>
                                     {t(`landing-page.carousel.${coursesList[item][0]}`)}

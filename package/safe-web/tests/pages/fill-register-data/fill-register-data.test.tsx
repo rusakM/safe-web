@@ -12,4 +12,18 @@ describe('FillRegisterData Page', () => {
         expect(screen.getByPlaceholderText('sign-up.register-form.last-name')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('sign-up.register-form.country')).toBeInTheDocument();
     });
+
+    it('should render violet Confirm button and grey gradient Back button (not white)', () => {
+        renderWithProviders(<FillRegisterData />);
+        const confirmButton = screen.getByRole('button', { name: 'main.confirm' });
+        const backButton = screen.getByRole('button', { name: 'main.back' });
+
+        expect(confirmButton.className).toMatch(/violet/);
+        expect(confirmButton.className).toMatch(/authButton/);
+
+        expect(backButton.className).toMatch(/grey/);
+        expect(backButton.className).toMatch(/gradient/);
+        expect(backButton.className).not.toMatch(/white/);
+        expect(backButton.className).toMatch(/authButton/);
+    });
 });

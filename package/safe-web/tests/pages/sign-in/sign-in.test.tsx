@@ -11,4 +11,18 @@ describe('SignIn Page', () => {
         expect(screen.getByText('main.register-question')).toBeInTheDocument();
         expect(screen.getByText('main.back')).toBeInTheDocument();
     });
+
+    it('should render violet Sign in button and grey gradient Back button with authButton sizing', () => {
+        renderWithProviders(<SignIn />);
+        const signInButton = screen.getByRole('button', { name: 'main.signin' });
+        const backButton = screen.getByRole('button', { name: 'main.back' });
+
+        expect(signInButton.className).toMatch(/violet/);
+        expect(signInButton.className).toMatch(/authButton/);
+        expect(signInButton.className).not.toMatch(/action/);
+
+        expect(backButton.className).toMatch(/grey/);
+        expect(backButton.className).toMatch(/gradient/);
+        expect(backButton.className).toMatch(/authButton/);
+    });
 });

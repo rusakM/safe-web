@@ -4,12 +4,10 @@ import { useTranslate } from "@tolgee/react";
 import { useDispatch, useSelector } from "react-redux";
 
 import PageContainer from "../../page-components/page-container/page-container";
-import PrimaryContainer from "../../components/primary-container/primary-container";
-import PrimaryButton, { type TButtonType } from "../../components/primary-button/primary-button";
+import PrimaryButton from "../../components/primary-button/primary-button";
 import TextInput from "../../components/text-input/text-input";
 
 import { handleInputText } from "../../helpers/events.functions";
-import { useDeviceType } from "../../helpers/responsiveContainers";
 import { checkEmailStart } from "../../redux/user/user.actions";
 import {
     selectIsLoadingData,
@@ -20,8 +18,6 @@ import {
 import { ERRORS_ENUM, ERRORS_TRANSLATIONS_MAP } from "../../api/user.api";
 
 import commonStyles from "../../styles/common.module.scss";
-import containerStyles from "../../styles/containers.module.scss";
-import footerStyles from "../../components/footer/footer.module.scss";
 import styles from "./sign-in.module.scss";
 import Spinner from "../../components/spinner/spinner.component";
 
@@ -31,12 +27,10 @@ import { constantsUrls } from "../../helpers/constants";
 const SignIn: React.FC = () => {
     const navigate = useNavigate();
     const { t } = useTranslate();
-    const { isMobile } = useDeviceType();
     const dispatch = useDispatch();
     const loginError = useSelector(selectUserError);
     const loginEmail = useSelector(selectLoginEmail);
     const isLoadingData = useSelector(selectIsLoadingData);
-    const buttonstype: TButtonType = isMobile ? "default" : "action";
     const [email, setEmail] = useState("");
     const [loginStarted, setLoginStarted] = useState(false);
 
@@ -60,21 +54,18 @@ const SignIn: React.FC = () => {
 
     return (
         <PageContainer>
-            <PrimaryContainer direction="column">
+            <div className={styles.authContainer}>
                 <img
                     src={KeysImg}
                     alt="Sign in"
                     className={styles.img}
                 />
                 <p
-                    className={`${commonStyles.basicHeader4}`}
+                    className={`${commonStyles.basicHeader4} ${styles.authTitle}`}
                 >
                     {t("main.signin")}
                 </p>
-                <PrimaryContainer
-                    direction="column"
-                    additionalClassess={containerStyles.buttonsContainer}
-                >
+                <div className={styles.authForm}>
                     <TextInput
                         name="email"
                         onChange={handleInputText(setEmail)}
@@ -88,29 +79,36 @@ const SignIn: React.FC = () => {
                         value={email}
                     />
                     <p
-                        className={`${commonStyles.blueText} ${footerStyles.privacyRef} ${commonStyles.noPadding} ${commonStyles.noMargin} ${commonStyles.centeredText}`}
+                        className={`${commonStyles.blueText} ${styles.authLink} ${commonStyles.centeredText}`}
                         onClick={() => navigate(constantsUrls.LandingPage.signUp)}
                     >
                         {t("main.register-question")}
                     </p>
                     {isLoadingData && <Spinner />}
-                    {loginError && <p>{t(ERRORS_TRANSLATIONS_MAP?.[loginError] ?? loginError)}</p>}
-                </PrimaryContainer>
-            </PrimaryContainer>
-            <PrimaryContainer
-                direction={isMobile ? "column" : "row"}
-                additionalClassess={isMobile 
-                    ? `${containerStyles.buttonsContainer} ${commonStyles.bottom} ${styles.bottomButtons}`
-                    : styles.bottomButtons
-                }
-            >
-                <PrimaryButton color="violet" onClick={handleSubmit} type={buttonstype}>
-                    {t("main.signin")}
-                </PrimaryButton>
-                <PrimaryButton color="grey" onClick={() => navigate(constantsUrls.LandingPage.main)} type={buttonstype}>
-                    {t("main.back")}
-                </PrimaryButton>
-            </PrimaryContainer>
+                    {loginError && (
+                        <p className={`${commonStyles.redText} ${commonStyles.centeredText}`}>
+                            {t(ERRORS_TRANSLATIONS_MAP?.[loginError] ?? loginError)}
+                        </p>
+                    )}
+                </div>
+                <div className={styles.bottomButtons}>
+                    <PrimaryButton
+                        color="violet"
+                        onClick={handleSubmit}
+                        additionalClasses={styles.authButton}
+                    >
+                        {t("main.signin")}
+                    </PrimaryButton>
+                    <PrimaryButton
+                        color="grey"
+                        gradient={true}
+                        onClick={() => navigate(constantsUrls.LandingPage.main)}
+                        additionalClasses={styles.authButton}
+                    >
+                        {t("main.back")}
+                    </PrimaryButton>
+                </div>
+            </div>
         </PageContainer>
     );
 };

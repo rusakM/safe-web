@@ -3,20 +3,27 @@
 
 .cardContainer {
     position: relative;
-    width: 90vw;
+    width: 100%;
+    max-width: 472px;
+    min-height: auto;
     background-color: transparent;
-    max-width: 360px;
-    min-height: 500px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 
     & > div:not(.cardButtonsContainer) {
-        min-height: 475px !important;
         width: 100% !important;
-    }
+        max-width: 100% !important;
+        min-height: 462px !important;
+        height: auto;
+        flex: 1;
+        padding-bottom: 48px;
 
-    @media (min-width: breakpoints.$desktop) {
-        width: 31%;
+        @media (min-width: breakpoints.$desktop) {
+            min-height: 560px !important;
+            padding-bottom: 56px;
+        }
     }
-
 }
 
 .defaultCardImage {
@@ -24,15 +31,72 @@
     padding: 2em 0;
 }
 
+.cardHeader {
+    &.cardHeader {
+        margin-bottom: 16px;
+
+        @media (min-width: breakpoints.$desktop) {
+            margin-bottom: 20px;
+        }
+    }
+}
+
 .cardButtonsContainer {
     width: 100%;
-    position: relative;
     display: flex;
     flex-direction: row;
-    gap: 0.5em;
     justify-content: center;
     align-items: center;
-    background-color: inherit !important;
-    padding: 0.5em;
-    bottom: 36px;
+    gap: 12px;
+    margin-top: -26px;
+    position: relative;
+    z-index: 2;
+    padding: 0;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 20px;
+        margin-top: -32px;
+    }
+}
+
+.actionButton {
+    &.actionButton {
+        width: 52px !important;
+        height: 52px !important;
+        border-radius: 50% !important;
+        padding: 0 !important;
+        border: 2px solid transparent !important;
+        background-color: colors.$violet-dark !important;
+        background-image:
+            linear-gradient(colors.$violet-dark, colors.$violet-dark),
+            linear-gradient(43deg, colors.$glass40-light 0%, colors.$glass16 100%) !important;
+        background-origin: border-box !important;
+        background-clip: padding-box, border-box !important;
+
+        &:hover {
+            background-image:
+                linear-gradient(colors.$violet-light, colors.$violet-light),
+                linear-gradient(43deg, colors.$glass60-light 0%, colors.$glass24 100%) !important;
+        }
+
+        & > img {
+            width: 22px;
+            height: 22px;
+            max-width: 22px;
+            max-height: 22px;
+            object-fit: contain;
+        }
+
+        @media (min-width: breakpoints.$desktop) {
+            width: 64px !important;
+            height: 64px !important;
+
+            & > img {
+                width: 26px;
+                height: 26px;
+                max-width: 26px;
+                max-height: 26px;
+            }
+        }
+    }
 }

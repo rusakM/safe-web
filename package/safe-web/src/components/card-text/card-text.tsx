@@ -6,13 +6,13 @@ interface ICardText {
 }
 
 const CardText: React.FC<ICardText> = ({ text }) => {
-    const [isWrapped, setIsWrapped] = useState(true);
+    const [isExpanded, setIsExpanded] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
             if (ref.current && !ref.current.contains(e.target as Node)) {
-                setIsWrapped(true);
+                setIsExpanded(false);
             }
         };
 
@@ -20,9 +20,26 @@ const CardText: React.FC<ICardText> = ({ text }) => {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    return (<div ref={ref} className={styles.cardContainer} onClick={() => setIsWrapped(!isWrapped)}>
-        <p className={isWrapped ? styles.wrapped : ""}>{text}</p>
-    </div>);
-}
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setIsExpanded((prev) => !prev);
+        }
+    };
+
+    return (
+        <div
+            ref={ref}
+            role="button"
+            tabIndex={0}
+            aria-expanded={isExpanded}
+            className={`${styles.cardContainer}${isExpanded ? ` ${styles.expanded}` : ""}`}
+            onClick={() => setIsExpanded((prev) => !prev)}
+            onKeyDown={handleKeyDown}
+        >
+            <p className={styles.text}>{text}</p>
+        </div>
+    );
+};
 
 export default CardText;
