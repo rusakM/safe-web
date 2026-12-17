@@ -23,6 +23,18 @@
         // }
     }
 
+    .heroTitle {
+        font-size: 52px;
+        line-height: 66px;
+        font-weight: 500;
+
+        @media (min-width: breakpoints.$desktop) {
+            font-size: clamp(72px, 6.6vw, 128px);
+            line-height: 1.125;
+            font-weight: 500;
+        }
+    }
+
     .loginBtn {
         width: 50%;
         max-width: 124px;
@@ -32,16 +44,56 @@
     }
 }
 
+.carouselSection {
+    padding: 48px 16px 32px;
+
+    @media (min-width: breakpoints.$desktop) {
+        padding: 40px 0;
+    }
+}
+
 .first, .third, .fifth {
     background-color: colors.$violet-dark;
     background: radial-gradient(ellipse at center, colors.$violet-light 44%, colors.$violet-dark 100%);
 }
 
 .third {
-    @media (max-width: breakpoints.$desktop) {
-        padding-top: 1.5em;
-        padding-bottom: 1.5em;
+    padding: 48px 20px;
+
+    @media (min-width: breakpoints.$desktop) {
+        padding: 60px 0;
     }
+
+    .instructionHeader {
+        font-size: 32px;
+        line-height: 40px;
+        padding: 0 !important;
+        font-weight: 500;
+
+        @media (min-width: breakpoints.$desktop) {
+            font-size: clamp(56px, 4.2vw, 80px);
+            line-height: 1.25;
+            padding: 0 !important;
+            font-weight: 400;
+        }
+    }
+}
+
+.instructionRow {
+    gap: 20px;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 64px;
+        flex-wrap: nowrap;
+
+        & > .halfScreenDesktop {
+            width: calc(50% - 32px);
+        }
+    }
+}
+
+.instructionImg {
+    cursor: pointer;
 }
 
 .fourth {
@@ -49,6 +101,12 @@
 
     @media (min-width: breakpoints.$desktop) {
         padding-bottom: 2.5em;
+    }
+
+    .featureRow {
+        @media (min-width: breakpoints.$desktop) {
+            align-items: flex-start;
+        }
     }
 }
 
@@ -77,7 +135,13 @@
 }
 
 .instructionTextContainer {
-    padding: 1em;
+    padding: 0;
+    gap: 16px;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 28px;
+        padding: 1em;
+    }
 }
 
 .instructionButtonsContainer {
@@ -114,10 +178,11 @@
 
 .instructionText {
     line-height: 1.5;
-    height: calc(5 * 1.5em);
+    min-height: 4.5em;
+    height: auto;
 
     @media (min-width: breakpoints.$desktop) {
-        height: calc(4 * 1.5em);
+        min-height: calc(4 * 1.5em);
     }
 }
 
@@ -130,9 +195,33 @@
     }
 }
 
-.textCardsContainer {
-    gap: 10px;
+.fourth .textCardsContainer {
+    gap: 18px;
     padding: 1em;
+    justify-content: flex-start;
+
+    @media (min-width: breakpoints.$desktop) {
+        gap: 24px;
+        min-height: 540px;
+    }
+}
+
+.fourth .textCardsContainerCompact {
+    @media (min-width: breakpoints.$desktop) {
+        min-height: 430px;
+    }
+}
+
+.fourth .sectionHeader {
+    font-size: 36px;
+    line-height: 46px;
+    padding: 0 0 16px 0 !important;
+
+    @media (min-width: breakpoints.$desktop) {
+        font-size: clamp(52px, 4.2vw, 80px);
+        line-height: 1.2;
+        padding: 0 0 24px 0 !important;
+    }
 }
 
 .blogHeaderContainer {

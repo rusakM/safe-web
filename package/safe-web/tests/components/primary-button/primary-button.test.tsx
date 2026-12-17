@@ -24,4 +24,13 @@ describe('PrimaryButton Component', () => {
         fireEvent.click(button);
         expect(handleClick).not.toHaveBeenCalled();
     });
+
+    it('should apply normalCase class when uppercase is false', () => {
+        const { rerender } = render(<PrimaryButton color="white" uppercase={false}>Nav Item</PrimaryButton>);
+        const button = screen.getByRole('button', { name: 'Nav Item' });
+        expect(button.className).toMatch(/normalCase/);
+
+        rerender(<PrimaryButton color="white">Nav Item</PrimaryButton>);
+        expect(screen.getByRole('button', { name: 'Nav Item' }).className).not.toMatch(/normalCase/);
+    });
 });

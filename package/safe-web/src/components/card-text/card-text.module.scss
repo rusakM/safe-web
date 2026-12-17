@@ -7,42 +7,93 @@
     width: 100%;
     background-color: colors.$grey;
     color: colors.$white;
-    @include mixins.basicGradient();
-    border: 2px solid colors.$grey-border;
+    background-image: linear-gradient(46deg, colors.$glass24 0%, colors.$glass16 100%);
+    border: 2px solid colors.$glass24;
     border-radius: 10px;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: flex-start;
-    padding: 10px;
+    padding: 15px 20px;
     box-sizing: border-box;
+    cursor: pointer;
+    transition: border-color 0.5s ease, filter 0.5s ease;
 
-    &:hover {
-        filter: brightness(1.1);
-        transform: scale(1.01);
-        transition: all 0.5s ease;
+    &.expanded .text,
+    &:focus-visible .text {
+        max-height: 22em;
+        mask-image: none;
+        -webkit-mask-image: none;
     }
 
-    & > p {
-        padding: 0 !important;
-        font-family: fonts.$lato, sans-serif;
-        overflow: hidden;
-        transition: max-height 0.5s ease;
-        line-height: 1.5em;
-        max-height: 1000px;
-        cursor: pointer;
-    }
+    @include mixins.desktop-hover {
+        &:hover {
+            filter: brightness(1.08);
+            border-color: colors.$glass40-light;
 
-    .wrapped {
-        max-height: calc(3 * 1.5em);
-        transition: max-height 0.5s ease;
+            .text {
+                max-height: 12em;
+                mask-image: none;
+                -webkit-mask-image: none;
+            }
+        }
     }
 }
 
+.text {
+    padding: 0 !important;
+    margin: 0;
+    font-family: fonts.$lato, sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 1.5;
+    max-height: 4.5em;
+    overflow: hidden;
+    cursor: pointer;
+    transition: max-height 0.35s ease-in-out;
+    mask-image: linear-gradient(to bottom, colors.$black 55%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, colors.$black 55%, transparent 100%);
+}
 
 @media (min-width: breakpoints.$desktop) {
     .cardContainer {
-        border-radius: 14px;
-        padding: 14px;
+        border-radius: 18px;
+        padding: 15px 20px;
+
+        &.expanded .text,
+        &:focus-visible .text {
+            max-height: 12em;
+        }
+    }
+
+    .text {
+        font-weight: 500;
+        font-size: 16px;
+        line-height: 1.5;
+    }
+}
+
+@supports (interpolate-size: allow-keywords) {
+    .cardContainer {
+        interpolate-size: allow-keywords;
+
+        &.expanded .text,
+        &:focus-visible .text {
+            height: auto;
+            max-height: none;
+        }
+
+        @include mixins.desktop-hover {
+            &:hover .text {
+                height: auto;
+                max-height: none;
+            }
+        }
+    }
+
+    .text {
+        height: 4.5em;
+        max-height: none;
+        transition: height 0.5s ease-in-out;
     }
 }

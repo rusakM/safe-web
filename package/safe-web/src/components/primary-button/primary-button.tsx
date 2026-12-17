@@ -21,6 +21,7 @@ interface PrimaryButtonProps {
     size?: TButtonSize;
     title?: string;
     type?: TButtonType;
+    uppercase?: boolean;
 }
 
 const PrimaryButton: React.FC<PrimaryButtonProps> = ({
@@ -37,11 +38,12 @@ const PrimaryButton: React.FC<PrimaryButtonProps> = ({
     selected = false,
     size = "regular",
     title,
-    type = "default"
+    type = "default",
+    uppercase = true
 }) => {
     return (
         <button
-            className={`${styles.button} ${styles[color]} ${size !== 'regular' ? styles[size] : ''}${selected ? ` ${styles[`selected${color}`]}` : ''}${rounded ? ` ${styles.circle}` : ''}${gradient ? ` ${styles.gradient}` : ''}${increaseHorizontalPadding ? ` ${styles.increasedHorizontalPadding}` : ''}${icon ? ` ${styles.icon}` : ''}${animated ? ` ${styles.animated}` : ''}${additionalClasses ? ` ${additionalClasses}` : ''}${type !== "default" ? ` ${styles[type]}` : ''}`}
+            className={`${styles.button} ${styles[color]} ${size !== 'regular' ? styles[size] : ''}${selected ? ` ${styles[`selected${color}`]}` : ''}${rounded ? ` ${styles.circle}` : ''}${gradient ? ` ${styles.gradient}` : ''}${increaseHorizontalPadding ? ` ${styles.increasedHorizontalPadding}` : ''}${icon ? ` ${styles.icon}` : ''}${animated ? ` ${styles.animated}` : ''}${uppercase === false ? ` ${styles.normalCase}` : ''}${additionalClasses ? ` ${additionalClasses}` : ''}${type !== "default" ? ` ${styles[type]}` : ''}`}
             onClick={onClick}
             disabled={disabled}
             lang={getCurrentLocale()}
