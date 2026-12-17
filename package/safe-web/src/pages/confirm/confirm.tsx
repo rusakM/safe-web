@@ -4,12 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 
 import PageContainer from "../../page-components/page-container/page-container";
-import PrimaryContainer from "../../components/primary-container/primary-container";
-import PrimaryButton, { type TButtonType } from "../../components/primary-button/primary-button";
+import PrimaryButton from "../../components/primary-button/primary-button";
 import Spinner from "../../components/spinner/spinner.component";
 import TextInput from "../../components/text-input/text-input";
 
-import { useDeviceType } from "../../helpers/responsiveContainers";
 import { checkEmailStart, verifyCodeStart, userEerrorClear } from "../../redux/user/user.actions";
 import {
     selectIsLoadingData,
@@ -20,8 +18,6 @@ import {
 import { ERRORS_ENUM, ERRORS_TRANSLATIONS_MAP } from "../../api/user.api";
 
 import commonStyles from "../../styles/common.module.scss";
-import containerStyles from "../../styles/containers.module.scss";
-import footerStyles from "../../components/footer/footer.module.scss";
 import styles from "../sign-in/sign-in.module.scss";
 
 import CodeImg from "../../assets/login/code1.svg";
@@ -33,12 +29,10 @@ import { formatNewLines } from "../../translations/utils";
 const Confirm: React.FC = () => {
     const { t } = useTranslate();
     const navigate = useNavigate();
-    const { isMobile } = useDeviceType();
     const dispatch = useDispatch();
     const loginEmail = useSelector(selectLoginEmail);
     const loginError = useSelector(selectUserError);
     const isLoadingData = useSelector(selectIsLoadingData);
-    const buttonstype: TButtonType = isMobile ? "default" : "action";
     const [verificationCode, setVerificationCode] = useState("");
     const [loginStarted, setLoginStarted] = useState(false);
     const [nextResendCodeInSeconds, setNextResendCodeInSeconds] = useState(0);
@@ -84,22 +78,21 @@ const Confirm: React.FC = () => {
 
     return (
         <PageContainer>
-            <PrimaryContainer direction="column">
+            <div className={styles.authContainer}>
                 <img
                     src={CodeImg}
                     alt="Login confirm"
-                    className={styles.img}
+                    className={styles.imgCode}
                 />
                 <p
-                    className={`${commonStyles.basicHeader4}`}
+                    className={`${commonStyles.basicHeader4} ${styles.authTitle}`}
                 >
                     {t("signin.confirm.header.enter-code")}
                 </p>
-                <p className={`${commonStyles.basicParagraph1} ${commonStyles.centeredText}`}>{formatNewLines(t("signin.confirm.code-description"))}</p>
-                <PrimaryContainer
-                    direction="column"
-                    additionalClassess={containerStyles.buttonsContainer}
-                >
+                <p className={`${commonStyles.basicParagraph1} ${commonStyles.centeredText} ${styles.authDescription}`}>
+                    {formatNewLines(t("signin.confirm.code-description"))}
+                </p>
+                <div className={styles.authForm}>
                     <TextInput
                         name="verificationCode"
                         onChange={handleInputCode}
@@ -114,35 +107,39 @@ const Confirm: React.FC = () => {
                         error={loginError === ERRORS_ENUM.INCORRECT_VERIFICATION_CODE}
                     />
                     <p
-                        className={`${commonStyles.blueText} ${footerStyles.privacyRef} ${commonStyles.noPadding} ${commonStyles.noMargin} ${commonStyles.centeredText}${nextResendCodeInSeconds > 0 ? ` ${commonStyles.nonClickableCursor}` : ''}`}
+                        className={`${commonStyles.blueText} ${styles.authLink} ${commonStyles.centeredText}${nextResendCodeInSeconds > 0 ? ` ${commonStyles.nonClickableCursor}` : ''}`}
                         onClick={sendCodeAgain}
                     >
                         {t("signin.confirm.send-code-again")}
                         {nextResendCodeInSeconds > 0 && ` - ${secondsToMinutes(nextResendCodeInSeconds)}`}
                     </p>
                     {isLoadingData && <Spinner />}
-                </PrimaryContainer>
-                <div className={styles.errorDescriptionContainer}>
-                    <p className={commonStyles.redText}>
-                        {loginError && <p>{t(ERRORS_TRANSLATIONS_MAP?.[loginError] ?? loginError)}</p>}
-                    </p>
-
                 </div>
-            </PrimaryContainer>
-            <PrimaryContainer
-                direction={isMobile ? "column" : "row"}
-                additionalClassess={isMobile 
-                    ? `${containerStyles.buttonsContainer} ${commonStyles.bottom} ${styles.bottomButtons}`
-                    : styles.bottomButtons
-                }
-            >
-                <PrimaryButton color="violet" onClick={handleSubmit} type={buttonstype}>
-                    {t("main.confirm")}
-                </PrimaryButton>
-                <PrimaryButton color="grey" onClick={() => navigate(constantsUrls.LandingPage.main)} type={buttonstype}>
-                    {t("main.back")}
-                </PrimaryButton>
-            </PrimaryContainer>
+                <div className={styles.errorDescriptionContainer}>
+                    {loginError && (
+                        <p className={commonStyles.redText}>
+                            {t(ERRORS_TRANSLATIONS_MAP?.[loginError] ?? loginError)}
+                        </p>
+                    )}
+                </div>
+                <div className={styles.bottomButtons}>
+                    <PrimaryButton
+                        color="violet"
+                        onClick={handleSubmit}
+                        additionalClasses={styles.authButton}
+                    >
+                        {t("main.confirm")}
+                    </PrimaryButton>
+                    <PrimaryButton
+                        color="grey"
+                        gradient={true}
+                        onClick={() => navigate(constantsUrls.LandingPage.main)}
+                        additionalClasses={styles.authButton}
+                    >
+                        {t("main.back")}
+                    </PrimaryButton>
+                </div>
+            </div>
         </PageContainer>
     );
 };

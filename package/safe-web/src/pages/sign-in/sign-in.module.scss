@@ -1,34 +1,138 @@
 @use "@styles/breakpoints.scss";
+@use "@styles/fonts.scss";
 
-.img {
-    padding: 3.5em 2em 1em 2em;
-    width: 45%;
+.authContainer {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-wrap: nowrap;
+    padding: clamp(48px, 11dvh, 128px) 20px 40px;
 
     @media (min-width: breakpoints.$desktop) {
-        width: 12%;
-        min-width: 150px;
-        max-width: 250px;
-
-        padding-top: 8em;
-        padding-bottom: 0;
+        padding: clamp(72px, 13dvh, 170px) 24px 60px;
     }
+}
 
+.img {
+    width: 212px;
+    height: 136px;
+    object-fit: contain;
+    padding: 0;
+    margin-bottom: 20px;
+
+    @media (min-width: breakpoints.$desktop) {
+        width: 312px;
+        height: 200px;
+        margin-bottom: 40px;
+    }
+}
+
+.imgCode {
+    width: 236px;
+    height: 136px;
+    object-fit: contain;
+    padding: 0;
+    margin-bottom: 20px;
+
+    @media (min-width: breakpoints.$desktop) {
+        width: 348px;
+        height: 200px;
+        margin-bottom: 40px;
+    }
+}
+
+.authTitle {
+    padding: 0 !important;
+    margin-bottom: 20px;
+    font-size: 28px;
+    line-height: 36px;
+    font-weight: 500;
+
+    @media (min-width: breakpoints.$desktop) {
+        margin-bottom: 36px;
+        font-size: 36px;
+        line-height: 48px;
+    }
+}
+
+.authDescription {
+    max-width: 596px;
+    width: 100%;
+    font-family: fonts.$lato, sans-serif;
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+.authForm {
+    width: 100%;
+    max-width: 362px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+
+    @media (min-width: breakpoints.$desktop) {
+        max-width: 596px;
+        gap: 16px;
+    }
+}
+
+.authFormWide {
+    @media (min-width: breakpoints.$desktop) {
+        max-width: 622px;
+    }
+}
+
+.authLink {
+    font-family: fonts.$lato, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    cursor: pointer;
 }
 
 .errorDescriptionContainer {
-    min-height: 50px;
-    padding-top: 0.5em;
+    min-height: 24px;
+    padding-top: 4px;
+    text-align: center;
 }
 
 .bottomButtons {
-    @media (max-width: breakpoints.$mobile) {
-        margin-bottom: 1.5em;
-    }
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 48px;
 
     @media (min-width: breakpoints.$desktop) {
-        padding-top: 3em;
-        & > * {
-            margin: 1em;
+        gap: 24px;
+        margin-top: 64px;
+    }
+}
+
+.authButton {
+    &.authButton {
+        min-width: 124px;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 6px;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        @media (min-width: breakpoints.$desktop) {
+            min-width: 224px;
+            height: 60px;
+            padding: 0 24px;
+            border-radius: 10px;
+            font-size: 24px;
         }
     }
 }

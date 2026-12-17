@@ -6,6 +6,7 @@ import { Provider } from "react-redux";
 import { store } from "./redux/store.ts";
 import tolgeeConfig from "./translations/index.ts";
 
+import "./styles/fonts.scss";
 import "./index.css";
 import 'react-pdf/dist/Page/TextLayer.css';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
